@@ -1,0 +1,703 @@
+/*
+ * Spark conversation starter app styles
+ *
+ * The design embraces a dark, modern aesthetic with pops of
+ * colour to indicate each conversation category. Cards are large
+ * and legible, with smooth animations on swipe actions. The UI
+ * scales down gracefully on small screens and remains accessible
+ * on larger devices.
+ */
+
+:root {
+    /* Light, pleasant tinted background and modern palette */
+    /* Use a soft, muted violet palette throughout the app */
+    --bg-color: #faf8fd;
+    --primary-text: #2f2a3b;
+    --secondary-text: #5c5870;
+    --accent-color: #bda7ff; /* pastel violet accent */
+    --action-color: #c8b3ff; /* pale lilac for action buttons */
+    /* Light violet background for the question card */
+    /* Make the card background much lighter for better contrast with black text */
+    --card-bg: #f9f5ff;
+    --border-radius: 16px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--primary-text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#app {
+    width: 100%;
+    max-width: 800px;
+    padding: 1rem;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 1rem;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 2.6rem;
+    letter-spacing: 0.03em;
+}
+
+.tagline {
+    margin-top: 0.25rem;
+    font-size: 1rem;
+    color: var(--secondary-text);
+}
+
+/* Mode selection */
+/* Mode selection: casual vs round buttons */
+.mode-selection {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+}
+
+/* Base styling for mode buttons */
+.mode-btn {
+    background-color: #f0eaff;
+    border: none;
+    color: var(--primary-text);
+    padding: 0.9rem 1.8rem;
+    border-radius: 32px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: background-color 0.2s, transform 0.1s, color 0.2s;
+}
+.mode-btn:hover {
+    background-color: #e7deff;
+}
+.mode-btn.active {
+    background-color: var(--accent-color);
+    color: #ffffff;
+    transform: scale(1.08);
+}
+
+/* Add a subtle spark/star shape behind the mode buttons for a trendy feel */
+.mode-btn {
+    position: relative;
+    overflow: hidden;
+}
+.mode-btn::before {
+    content: "";
+    position: absolute;
+    top: -20%;
+    left: -20%;
+    width: 140%;
+    height: 140%;
+    background-color: var(--accent-color);
+    opacity: 0.05;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    transition: transform 0.3s ease;
+    pointer-events: none;
+}
+.mode-btn:hover::before {
+    transform: rotate(8deg) scale(1.05);
+}
+
+/* Category dropdown */
+.category-dropdown {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+}
+
+.category-toggle {
+    padding: 0.45rem 1rem;
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,0.05);
+    background-color: var(--card-bg);
+    color: var(--primary-text);
+    cursor: pointer;
+    font-size: 0.9rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    transition: background-color 0.2s;
+}
+.category-toggle:hover {
+    background-color: #efe7ff;
+}
+
+/* Dropdown menu for categories */
+.category-menu {
+    position: absolute;
+    top: 110%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background-color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    border-radius: var(--border-radius);
+    padding: 0.5rem;
+    min-width: 250px;
+    max-width: 90vw;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+/* Category item inside dropdown */
+.category-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--primary-text);
+    cursor: pointer;
+    padding: 0.35rem 0.5rem;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+}
+.category-item:hover {
+    background-color: #f5f2fa;
+}
+
+.category-item input[type="checkbox"] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--secondary-text);
+    border-radius: 4px;
+    position: relative;
+    cursor: pointer;
+}
+.category-item input[type="checkbox"]:checked {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+}
+.category-item input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 5px;
+    width: 5px;
+    height: 10px;
+    border: solid #ffffff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+/* Highlight selected category items */
+.category-item.selected {
+    background-color: var(--accent-color);
+    color: #ffffff;
+}
+.category-item.selected label {
+    color: #ffffff;
+}
+
+/* Quick/Deck option selection */
+
+/* Round setup */
+#roundSetup {
+    background-color: #f5f2fa;
+    padding: 1rem;
+    border-radius: var(--border-radius);
+    margin-top: 0.5rem;
+}
+
+#roundSetup h2 {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+}
+
+.players-input {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.players-input input {
+    flex: 1;
+    padding: 0.5rem;
+    border-radius: 8px;
+    border: none;
+    background-color: #ffffff;
+    color: var(--primary-text);
+}
+
+.players-input button {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--accent-color);
+    color: #fff;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.players-input button:hover {
+    background-color: #c4b1f7;
+}
+
+.player-list {
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.player-list span {
+    display: inline-block;
+    background-color: #efe7ff;
+    color: var(--primary-text);
+    padding: 0.25rem 0.5rem;
+    margin: 0.15rem;
+    border-radius: 12px;
+}
+
+.timer-setup {
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.timer-setup input {
+    width: 80px;
+    padding: 0.4rem;
+    border-radius: 8px;
+    border: none;
+    background-color: #2b2b2b;
+    color: var(--primary-text);
+}
+
+.start-btn {
+    display: inline-block;
+    padding: 0.6rem 1.2rem;
+    margin-top: 0.5rem;
+    border-radius: 20px;
+    border: none;
+    background-color: var(--accent-color);
+    color: #ffffff;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.start-btn:hover {
+    background-color: #8679ff;
+}
+
+/* Question area */
+#questionArea {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 1rem;
+}
+
+#cardContainer {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    height: 250px;
+    perspective: 1000px;
+}
+
+.card {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--border-radius);
+    background-color: var(--card-bg);
+    color: var(--primary-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 600;
+    text-align: center;
+    padding: 1.2rem;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    user-select: none;
+}
+
+.card.slide-left {
+    transform: translateX(-100%) rotate(-10deg);
+    opacity: 0;
+}
+
+.card.slide-right {
+    transform: translateX(100%) rotate(10deg);
+    opacity: 0;
+}
+
+/* Action buttons container: three columns (placeholder, arrow, star) */
+.actions {
+    margin-top: 0.5rem;
+    width: 100%;
+    max-width: 600px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+}
+
+.action-btn {
+    background: none;
+    border: none;
+    color: var(--secondary-text);
+    cursor: pointer;
+    transition: color 0.2s;
+    font-size: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.arrow-btn {
+    justify-self: center;
+    /* Let the button size adapt to its text rather than fixed dimensions */
+    padding: 0.4rem 1.2rem;
+    border: 1px solid var(--secondary-text);
+    border-radius: 24px;
+    font-size: 0.9rem;
+    line-height: 1;
+    background-color: transparent;
+    color: var(--primary-text);
+}
+/* Hover state for next question button */
+.arrow-btn:hover {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+.star-btn {
+    justify-self: end;
+    font-size: 2.2rem;
+    color: var(--secondary-text);
+    /* Use a subtle accent colour for the favourite icon for a modern, sleek look */
+}
+/* Hover state for star button */
+.star-btn:hover {
+    color: var(--accent-color);
+}
+
+/* Round info panel */
+#roundInfo {
+    margin-top: 0.75rem;
+    text-align: center;
+    width: 100%;
+}
+
+.round-label {
+    font-size: 1.1rem;
+    margin-bottom: 0.3rem;
+}
+
+/* Scoreboard: shows player names and scores in a fun badge style */
+.scoreboard {
+    margin-top: 0.5rem;
+    padding: 0.8rem;
+    background-color: #f5f2fa;
+    border-radius: var(--border-radius);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    justify-content: flex-start;
+}
+
+.scoreboard span {
+    display: inline-block;
+    min-width: 80px;
+    padding: 0.45rem 0.65rem;
+    background-color: #efe7ff;
+    border-radius: 16px;
+    font-size: 1rem;
+    color: var(--primary-text);
+    text-align: center;
+    box-shadow: inset 0 1px 3px rgba(255,255,255,0.6);
+}
+
+/* When scoreboard badges are clickable (Everyone Answers round), give a hint on hover */
+.scoreboard span:hover {
+    background-color: var(--accent-color);
+    color: #ffffff;
+    cursor: pointer;
+}
+
+.score-btn {
+    margin-top: 0.5rem;
+    background-color: var(--action-color);
+    color: #ffffff;
+    border: none;
+    padding: 0.6rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.score-btn:hover {
+    background-color: #d1c0ff;
+}
+
+/* Controls container for Everyone Answers mode */
+.everyone-controls {
+    margin-top: 0.5rem;
+    display: flex;
+    gap: 0.8rem;
+    justify-content: center;
+    /* Ensure the controls are visible when shown */
+    align-items: center;
+}
+
+/* Buttons inside everyone controls inherit the score button style */
+.everyone-controls .score-btn {
+    flex: 1;
+    padding: 0.6rem 1.2rem;
+}
+
+/* Timer controls within round setup */
+.timer-btn {
+    background-color: #ede8f8;
+    color: var(--primary-text);
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    font-size: 1.2rem;
+    line-height: 32px;
+    text-align: center;
+    cursor: pointer;
+    margin: 0 0.3rem;
+    transition: background-color 0.2s;
+}
+.timer-btn:hover {
+    background-color: #e2d9f5;
+}
+
+#timerValue {
+    display: inline-block;
+    min-width: 24px;
+    text-align: center;
+    font-size: 1.1rem;
+    margin: 0 0.3rem;
+}
+
+/* Favorites section */
+#favoritesSection {
+    margin-top: 1rem;
+    padding-bottom: 2rem;
+}
+
+#favoritesSection h2 {
+    margin-top: 0;
+}
+
+#favoritesSection p {
+    margin-bottom: 0.5rem;
+    color: var(--secondary-text);
+    font-size: 0.85rem;
+}
+
+#favoritesList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    transition: max-height 0.3s ease;
+}
+
+/* Collapsed state for favourites list */
+#favoritesList.collapsed {
+    max-height: 0;
+    overflow: hidden;
+}
+
+/* Favorites header with collapse and clear buttons */
+.favorites-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+}
+.favorites-header h2 {
+    margin: 0;
+    flex-grow: 1;
+}
+.fav-toggle {
+    background: none;
+    border: none;
+    color: var(--secondary-text);
+    font-size: 1.2rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0.2rem;
+    transition: transform 0.2s;
+}
+.fav-toggle:hover {
+    color: var(--accent-color);
+}
+
+/* Delete button inside each favourite item */
+.delete-fav-btn {
+    background: none;
+    border: none;
+    color: var(--secondary-text);
+    margin-left: auto;
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 0 0.3rem;
+    transition: color 0.2s;
+}
+.delete-fav-btn:hover {
+    color: var(--accent-color);
+}
+
+#favoritesList li {
+    background-color: #ffffff;
+    margin-bottom: 0.4rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: var(--border-radius);
+    font-size: 0.9rem;
+    color: var(--primary-text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    display: flex;
+    align-items: center;
+}
+
+/* Options panel for casual mode and sensitive filter */
+.options-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+}
+
+/* Round options inside setup */
+.round-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 0.5rem;
+    align-items: center;
+}
+
+/* Toggle switch styling */
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--primary-text);
+}
+.toggle input[type="checkbox"] {
+    appearance: none;
+    width: 40px;
+    height: 20px;
+    background-color: #ddd;
+    border-radius: 20px;
+    position: relative;
+    cursor: pointer;
+    outline: none;
+    transition: background-color 0.2s;
+}
+.toggle input[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    left: 1px;
+    top: 1px;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.toggle input[type="checkbox"]:checked {
+    background-color: var(--accent-color);
+}
+.toggle input[type="checkbox"]:checked::before {
+    transform: translateX(20px);
+}
+
+/* Info label used to display mode information */
+.info-label {
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+    color: var(--secondary-text);
+    text-align: center;
+}
+
+/* Mode description that appears when a mode is selected */
+.mode-description {
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    color: var(--secondary-text);
+    text-align: center;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Utility classes */
+.hidden {
+    display: none !important;
+}
+
+/* Responsive adjustments for small screens */
+@media (max-width: 600px) {
+    #app {
+        padding: 0.5rem;
+    }
+    .mode-selection {
+        gap: 0.5rem;
+    }
+    .mode-btn {
+        font-size: 0.9rem;
+        padding: 0.7rem 1.4rem;
+    }
+    #categoryContainer {
+        justify-content: flex-start;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+    .card {
+        height: 200px;
+        font-size: 1.2rem;
+        padding: 1rem;
+    }
+    .actions {
+        gap: 1.5rem;
+    }
+    #roundSetup, #roundInfo {
+        font-size: 0.9rem;
+    }
+}
+
+.small-btn {
+    padding: 0.4rem 0.8rem;
+    border-radius: 12px;
+    border: none;
+    background-color: var(--accent-color);
+    color: #ffffff;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.small-btn:hover {
+    background-color: #8679ff;
+}

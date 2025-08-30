@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spark – Never run out of things to talk about</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Header with title and tagline -->
+        <header>
+            <h1>Spark</h1>
+            <p class="tagline">Never run out of things to talk about.</p>
+        </header>
+        <!-- Top‑level controls for selecting mode and category -->
+        <section id="controls">
+            <div class="mode-selection">
+                <button id="casualModeBtn" class="mode-btn active">Casual Conversation</button>
+                <button id="roundRobinModeBtn" class="mode-btn">Round Robin</button>
+            </div>
+            <!-- Category dropdown to select multiple categories -->
+            <div class="category-dropdown">
+                <button id="categoryToggleBtn" class="category-toggle">Choose categories ▾</button>
+                <div id="categoryContainer" class="category-menu hidden"></div>
+            </div>
+            <!-- A short description that appears when a mode is selected -->
+            <div id="modeDescription" class="mode-description hidden"></div>
+            <!-- Options panel with a toggle for sensitive filter (only casual options remain) -->
+            <div id="optionsPanel" class="options-panel">
+                <label class="toggle">
+                    <input type="checkbox" id="sensitiveFilterToggle">
+                    <span>Filter sensitive topics</span>
+                </label>
+            </div>
+        </section>
+        <!-- Round robin setup panel (hidden in casual mode) -->
+        <section id="roundSetup" class="hidden">
+            <h2>Round Robin Setup</h2>
+            <p>Enter each player’s name and set a timer length for each turn.</p>
+            <div class="players-input">
+                <input type="text" id="playerNameInput" placeholder="Enter name and press Add">
+                <button id="addPlayerBtn" class="small-btn">Add</button>
+            </div>
+            <div id="playerList" class="player-list"></div>
+            <div class="timer-setup">
+                <label>Timer (minutes):</label>
+                <button id="timerMinus" class="timer-btn" aria-label="Decrease timer">−</button>
+                <span id="timerValue">1</span>
+                <button id="timerPlus" class="timer-btn" aria-label="Increase timer">+</button>
+            </div>
+            <!-- Additional round options -->
+            <div class="round-options">
+                <label class="toggle">
+                    <input type="checkbox" id="roundBothToggle">
+                    <span>Everyone answers</span>
+                </label>
+            </div>
+            <button id="startRoundBtn" class="start-btn">Start Round</button>
+        </section>
+        <!-- Question display area; hidden until a category and mode are chosen -->
+        <main id="questionArea" class="hidden">
+            <div id="cardContainer">
+                <div id="questionCard" class="card"></div>
+            </div>
+            <!-- Actions for navigating and saving -->
+            <div class="actions">
+                <div></div>
+                <!-- The arrow icon has been replaced with a descriptive text button for clarity -->
+                <button id="prevBtn" title="Next question (Swipe left)" class="action-btn arrow-btn">Next Question</button>
+                <button id="saveBtn" title="Save to favorites (Swipe right)" class="action-btn star-btn">☆</button>
+            </div>
+            <!-- Informational label for modes like Everyone answers -->
+            <div id="infoLabel" class="info-label hidden"></div>
+            <!-- Round information panel (shown only in round mode) -->
+                <div id="roundInfo" class="hidden">
+                <div id="currentPlayer" class="round-label"></div>
+                <div id="timerDisplay" class="round-label"></div>
+                <button id="startTimerBtn" class="start-btn">Start Timer</button>
+                <div id="scoreboard" class="scoreboard"></div>
+                <button id="addPointBtn" class="score-btn">Give Point</button>
+                <!-- Controls for Everyone Answers mode -->
+                <div id="everyoneControls" class="everyone-controls hidden">
+                    <button id="nextPlayerBtn" class="score-btn">Next</button>
+                    <button id="newQuestionBtn" class="score-btn">New Question</button>
+                </div>
+            </div>
+        </main>
+        <!-- Favorites list (shown in casual mode). Includes a header with collapse and clear buttons -->
+        <section id="favoritesSection" class="hidden">
+            <div class="favorites-header">
+                <h2>Favorites</h2>
+                <button id="favoritesToggle" class="fav-toggle" title="Show/Hide favorites">▼</button>
+                <button id="clearFavoritesBtn" class="small-btn" title="Clear all favorites">Clear All</button>
+            </div>
+            <p>Swipe right or tap the star to save a question.</p>
+            <ul id="favoritesList" class="collapsed"></ul>
+        </section>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
