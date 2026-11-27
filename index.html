@@ -97,6 +97,8 @@
                 </div>
                 <button id="saveBtn" title="Save to favorites (Swipe right)" class="action-btn star-btn" aria-label="Save to favorites"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.8 6.2 20.1l1.5-6.4L2.8 9.4l6.5-.6z" fill="currentColor"/></svg></button>
             </div>
+            <button id="fullscreenBtn" class="text-btn fullscreen-btn" title="Full screen (F)"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Full screen</button>
+            <button id="exitPresentBtn" class="present-exit" aria-label="Exit full screen" title="Exit full screen (Esc)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
             <!-- Informational label for modes like Everyone answers -->
             <div id="infoLabel" class="info-label hidden"></div>
             <!-- Round information panel (shown only in round mode) -->
@@ -116,14 +118,22 @@
         <!-- Favorites list (shown in casual mode). Includes a header with collapse and clear buttons -->
         <section id="favoritesSection" class="hidden">
             <div class="favorites-header">
-                <h2>Favorites</h2>
-                <button id="favoritesToggle" class="fav-toggle" title="Show/Hide favorites">▼</button>
+                <h2>Favorites <span id="favCount" class="fav-count"></span></h2>
+                <button id="favoritesToggle" class="fav-toggle" title="Show/Hide favorites">▲</button>
                 <button id="playFavoritesBtn" class="small-btn" title="Play your favorites as a deck">Play</button>
             </div>
             <p id="favoritesHint">Swipe right or tap the star to save a question. Tap a saved one to see its card.</p>
-            <ul id="favoritesList" class="collapsed"></ul>
-            <button id="clearFavoritesBtn" class="text-btn" title="Remove all favorites">Clear all favorites</button>
+            <p id="storageWarn" class="note-warn hidden">This browser isn't keeping saved favorites between visits. Use "Save or share this deck" to keep a copy.</p>
+            <ul id="favoritesList"></ul>
+            <div class="fav-actions">
+                <button id="deckLinkBtn" class="small-btn">Save or share this deck</button>
+                <button id="clearFavoritesBtn" class="text-btn" title="Remove all favorites">Clear all favorites</button>
+            </div>
+            <p id="homeNudge" class="nudge hidden">On iPhone, Safari can erase saved favorites after a week away. <button type="button" class="text-btn" data-open-home>Add Spark to your home screen</button> to keep them, or save a deck link.</p>
         </section>
+        <footer class="app-foot">
+            <button id="homeScreenBtn" class="foot-btn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v6M9 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Save Spark to your home screen</button>
+        </footer>
     </div>
     <!-- Help: quick tips, with an optional tour -->
     <div id="helpSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -136,6 +146,8 @@
                 <li><b>Share</b> sends the card as a picture to text or save.</li>
                 <li><b>Groups:</b> Round Robin takes turns, with a timer and points.</li>
                 <li><b>Make it yours.</b> Write your own questions, or include heavier ones, from the bottom of the category menu.</li>
+                <li><b>Big screen?</b> Full screen makes the card fill the display for casting. Arrow keys and the space bar move between cards; S saves.</li>
+                <li><b>Keep your deck.</b> "Save or share this deck" makes a link you can keep or text to others.</li>
                 <li><b>No signal?</b> Add Spark to your home screen and it works offline.</li>
             </ul>
             <div class="sheet-actions">
@@ -144,6 +156,70 @@
             </div>
         </div>
     </div>
+    <!-- Save or share a deck as a link -->
+    <div id="deckSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deckTitle">
+        <div class="sheet">
+            <h2 id="deckTitle">Save or share this deck</h2>
+            <p class="sheet-note" id="deckSummary"></p>
+            <p class="sheet-note">Keep this link somewhere safe, like your Notes, or text it to people you'll play with. Opening it loads the deck. Nothing is stored online; the questions are inside the link.</p>
+            <label class="sr-only" for="deckLinkField">Deck link</label>
+            <input id="deckLinkField" class="link-field" type="text" readonly>
+            <div class="sheet-actions sheet-actions-row">
+                <button id="deckCopyBtn" class="start-btn">Copy link</button>
+                <button id="deckShareBtn" class="start-btn alt hidden">Share…</button>
+            </div>
+            <button id="deckCloseBtn" class="text-btn">Close</button>
+        </div>
+    </div>
+    <!-- Someone opened a deck link -->
+    <div id="importSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+        <div class="sheet">
+            <h2 id="importTitle">Someone shared a deck</h2>
+            <p class="sheet-note" id="importSummary"></p>
+            <ul id="importPreview" class="my-questions-list import-preview"></ul>
+            <div class="sheet-actions">
+                <button id="importPlayBtn" class="start-btn">Add to favorites and play</button>
+                <button id="importAddBtn" class="text-btn">Just add to favorites</button>
+                <button id="importCancelBtn" class="text-btn">Not now</button>
+            </div>
+        </div>
+    </div>
+    <!-- Add to home screen instructions -->
+    <div id="homeSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
+        <div class="sheet">
+            <h2 id="homeTitle">Save Spark to your home screen</h2>
+            <p class="sheet-note">It opens like an app, full screen, works without signal, and keeps your favorites safer.</p>
+            <button id="installBtn" class="start-btn hidden">Install Spark</button>
+            <div class="home-steps">
+                <section data-platform="ios">
+                    <h3>iPhone or iPad</h3>
+                    <ol>
+                        <li>Open this page in <b>Safari</b>.</li>
+                        <li>Tap the <b>Share</b> button <span class="kbd" aria-hidden="true">⬆︎</span> (bottom of the screen on iPhone, top on iPad).</li>
+                        <li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+                    </ol>
+                </section>
+                <section data-platform="android">
+                    <h3>Android</h3>
+                    <ol>
+                        <li>Open this page in <b>Chrome</b>.</li>
+                        <li>Tap the <b>⋮</b> menu in the top corner.</li>
+                        <li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li>
+                    </ol>
+                </section>
+                <section data-platform="desktop">
+                    <h3>Computer</h3>
+                    <ol>
+                        <li><b>Chrome or Edge:</b> click the install icon at the right end of the address bar, or open the menu and choose <b>Install Spark</b>.</li>
+                        <li><b>Safari on a Mac:</b> choose <b>File → Add to Dock</b>.</li>
+                    </ol>
+                </section>
+            </div>
+            <p class="sheet-note" id="homeEmbeddedNote" hidden>You're viewing a preview. To install, open <b>coachkarle.github.io/spark</b> in your browser first.</p>
+            <button id="homeCloseBtn" class="text-btn">Close</button>
+        </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <!-- Write your own questions -->
     <div id="myQuestionsSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="myQuestionsTitle">
         <div class="sheet">

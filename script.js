@@ -26,7 +26,7 @@
     categories[MYQ] = { color: '#a48a68', questions: customQuestions, sensitive: [] };
 
     // Cards already shown, so Back can return to them
-    let history = [];
+    let cardHistory = [];
 
     // Small storage helpers: storage can be missing or blocked, so never throw
     function store(key, value) {
@@ -176,7 +176,12 @@
         updateModeDescription();
         if (selectedCategories.length > 0) startCasualSession();
         updateFavoritesVisibility();
-        if (firstVisit) {
+        if (isInstalled()) document.body.classList.add('installed');
+        if (location.hash.startsWith('#deck=')) {
+            // Someone opened a shared deck: show that instead of the tour
+            if (canRemember()) store('sparkVisited', true);
+            checkForSharedDeck();
+        } else if (firstVisit) {
             store('sparkVisited', true);
             setTimeout(() => startTour(), 700);
         }
@@ -397,8 +402,8 @@
      */
     function showEntry(entry, { remember = true } = {}) {
         if (remember && currentQuestion) {
-            history.push({ category: currentCategoryName, question: currentQuestion });
-            if (history.length > 50) history.shift();
+            cardHistory.push({ category: currentCategoryName, question: currentQuestion });
+            if (cardHistory.length > 50) cardHistory.shift();
         }
         currentCategoryName = categories[entry.category] ? entry.category : 'Light & Fun';
         currentQuestion = entry.question;
@@ -407,8 +412,8 @@
     }
 
     function goBack() {
-        if (history.length === 0) return;
-        showEntry(history.pop(), { remember: false });
+        if (cardHistory.length === 0) return;
+        showEntry(cardHistory.pop(), { remember: false });
         questionCard.classList.add('no-anim', 'entering-back');
         requestAnimationFrame(() => {
             void questionCard.offsetWidth;
@@ -419,7 +424,7 @@
 
     function updateBackButton() {
         const back = document.getElementById('backBtn');
-        if (back) back.disabled = history.length === 0;
+        if (back) back.disabled = cardHistory.length === 0;
     }
 
     /**
@@ -626,7 +631,31 @@
             favorites.push({ question: currentQuestion, category: currentCategoryName });
             persistFavorites();
             renderFavorites();
+            toast(`Saved to Favorites (${favorites.length})`);
+            askToKeepData();
+        } else {
+            toast('Already in Favorites');
         }
+    }
+
+    // Ask the browser not to clear Spark's saved data on its own.
+    // (People can still clear it themselves; deck links cover that.)
+    function askToKeepData() {
+        if (recall('sparkAskedPersist', false) === true) return;
+        store('sparkAskedPersist', true);
+        try {
+            if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        } catch (e) { /* not supported */ }
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+        const t = document.getElementById('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
     }
 
     /**
@@ -663,6 +692,14 @@
         });
         const play = document.getElementById('playFavoritesBtn');
         if (play) play.disabled = favorites.length === 0;
+        const count = document.getElementById('favCount');
+        if (count) count.textContent = favorites.length ? `(${favorites.length})` : '';
+        const deckBtn = document.getElementById('deckLinkBtn');
+        if (deckBtn) deckBtn.disabled = favorites.length === 0 && customQuestions.length === 0;
+        const warn = document.getElementById('storageWarn');
+        if (warn) warn.classList.toggle('hidden', favorites.length === 0 || canRemember());
+        const nudge = document.getElementById('homeNudge');
+        if (nudge) nudge.classList.toggle('hidden', !(favorites.length >= 3 && platform() === 'ios' && !isInstalled()));
         const clear = document.getElementById('clearFavoritesBtn');
         if (clear) clear.classList.toggle('hidden', favorites.length === 0);
         // The Favorites deck appears in the menu once there's something in it
@@ -860,6 +897,225 @@
             flash('Couldn’t share');
         }
     }
+
+    // ---------- Deck links ----------
+    // A deck (favorites + your own questions) packed into a link. Nothing is
+    // stored online: the questions travel inside the link itself.
+    const SITE_URL = 'https://coachkarle.github.io/spark/';
+    const CODES = {
+        'Light & Fun': 'L', 'Nostalgia': 'N', 'Deep & Meaningful': 'D', 'Family Time': 'F',
+        'Connection': 'C', 'Road Trip': 'R', 'Holiday Dinner': 'H', 'Future': 'U',
+        'Silly & Random': 'S', 'My Questions': 'M'
+    };
+    const FROM_CODE = Object.fromEntries(Object.entries(CODES).map(([k, v]) => [v, k]));
+
+    function toB64url(bytes) {
+        let bin = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function fromB64url(str) {
+        const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+        return Uint8Array.from(bin, c => c.charCodeAt(0));
+    }
+    async function pipe(bytes, stream) {
+        const out = new Blob([bytes]).stream().pipeThrough(stream);
+        return new Uint8Array(await new Response(out).arrayBuffer());
+    }
+    async function encodeDeck() {
+        const data = {
+            v: 1,
+            f: favorites.map(f => [CODES[f.category] || 'L', f.question]),
+            m: customQuestions
+        };
+        const bytes = new TextEncoder().encode(JSON.stringify(data));
+        if (window.CompressionStream) {
+            try { return 'z' + toB64url(await pipe(bytes, new CompressionStream('deflate-raw'))); } catch (e) { /* fall back */ }
+        }
+        return 'j' + toB64url(bytes);
+    }
+    async function decodeDeck(code) {
+        let bytes = fromB64url(code.slice(1));
+        if (code[0] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+        const data = JSON.parse(new TextDecoder().decode(bytes));
+        const favs = (Array.isArray(data.f) ? data.f : [])
+            .filter(x => Array.isArray(x) && typeof x[1] === 'string' && x[1].trim())
+            .map(x => ({ category: FROM_CODE[x[0]] || 'Light & Fun', question: x[1].trim().slice(0, 300) }));
+        const mine = (Array.isArray(data.m) ? data.m : [])
+            .filter(q => typeof q === 'string' && q.trim()).map(q => q.trim().slice(0, 200));
+        return { favs, mine };
+    }
+    function deckBaseUrl() {
+        const embedded = window.self !== window.top;
+        return (!embedded && location.protocol.startsWith('http'))
+            ? location.origin + location.pathname
+            : SITE_URL;
+    }
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+    async function openDeckSheet() {
+        const link = deckBaseUrl() + '#deck=' + await encodeDeck();
+        const sheetEl = document.getElementById('deckSheet');
+        const parts = [];
+        if (favorites.length) parts.push(plural(favorites.length, 'favorite'));
+        if (customQuestions.length) parts.push(plural(customQuestions.length, 'question') + ' you wrote');
+        document.getElementById('deckSummary').textContent = 'This link holds ' + parts.join(' and ') + '.';
+        document.getElementById('deckLinkField').value = link;
+        document.getElementById('deckShareBtn').classList.toggle('hidden', !navigator.share);
+        sheetEl.dataset.link = link;
+        sheetEl.classList.remove('hidden');
+    }
+    async function copyDeckLink(btn) {
+        const field = document.getElementById('deckLinkField');
+        try {
+            await navigator.clipboard.writeText(field.value);
+            btn.textContent = 'Copied!';
+        } catch (e) {
+            field.focus();
+            field.select();
+            btn.textContent = 'Selected, now copy';
+        }
+        setTimeout(() => { btn.textContent = 'Copy link'; }, 2000);
+    }
+    async function shareDeckLink() {
+        const link = document.getElementById('deckSheet').dataset.link;
+        try {
+            await navigator.share({ title: 'A Spark deck', text: 'Here are some conversation questions for us:', url: link });
+        } catch (e) { /* closed or unavailable */ }
+    }
+
+    // Opening a deck link
+    let pendingImport = null;
+    async function checkForSharedDeck() {
+        const m = location.hash.match(/^#deck=([zj][A-Za-z0-9_-]+)$/);
+        if (!m) return;
+        // Take the deck out of the address bar (so a refresh doesn't ask again).
+        // Done after the page finishes loading; earlier, browsers can put it back.
+        const clearAddress = () => {
+            try { window.history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* fine */ }
+        };
+        if (document.readyState === 'complete') clearAddress();
+        else window.addEventListener('load', () => setTimeout(clearAddress, 0), { once: true });
+        try {
+            pendingImport = await decodeDeck(m[1]);
+        } catch (e) {
+            toast('That deck link looks incomplete');
+            return;
+        }
+        const { favs, mine } = pendingImport;
+        if (!favs.length && !mine.length) return;
+        const parts = [];
+        if (favs.length) parts.push(plural(favs.length, 'card'));
+        if (mine.length) parts.push(plural(mine.length, 'question') + ' they wrote');
+        document.getElementById('importSummary').textContent = `This deck has ${parts.join(' and ')}.`;
+        const prev = document.getElementById('importPreview');
+        prev.innerHTML = '';
+        favs.slice(0, 4).forEach(f => {
+            const li = document.createElement('li');
+            const t = document.createElement('span');
+            t.textContent = f.question;
+            li.appendChild(t);
+            prev.appendChild(li);
+        });
+        if (favs.length > 4) {
+            const li = document.createElement('li');
+            li.className = 'empty';
+            li.textContent = `and ${favs.length - 4} more`;
+            prev.appendChild(li);
+        }
+        document.getElementById('importSheet').classList.remove('hidden');
+    }
+    function acceptImport(play) {
+        if (!pendingImport) return;
+        const { favs, mine } = pendingImport;
+        let added = 0;
+        mine.forEach(q => { if (!customQuestions.includes(q)) customQuestions.push(q); });
+        if (mine.length) saveMyQuestions();
+        favs.forEach(f => {
+            if (!favorites.some(x => x.question === f.question)) {
+                favorites.push(f);
+                added++;
+            }
+        });
+        persistFavorites();
+        renderFavorites();
+        pendingImport = null;
+        document.getElementById('importSheet').classList.add('hidden');
+        toast(added ? `Added ${plural(added, 'card')} to Favorites` : 'You already had these');
+        if (play) playFavorites();
+    }
+
+    // ---------- Home screen ----------
+    let installEvent = null;
+    window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        installEvent = e;
+        const b = document.getElementById('installBtn');
+        if (b) b.classList.remove('hidden');
+    });
+    function platform() {
+        const ua = navigator.userAgent || '';
+        if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+        if (/Android/.test(ua)) return 'android';
+        return 'desktop';
+    }
+    function isInstalled() {
+        return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    }
+    function openHomeSheet() {
+        const sheetEl = document.getElementById('homeSheet');
+        const mine = platform();
+        sheetEl.querySelectorAll('[data-platform]').forEach(sec => {
+            sec.classList.toggle('is-yours', sec.dataset.platform === mine);
+        });
+        document.getElementById('homeEmbeddedNote').hidden = window.self === window.top;
+        sheetEl.classList.remove('hidden');
+    }
+
+    // ---------- Full screen ----------
+    let wakeLock = null;
+    let usedRealFullscreen = false;
+    function isPresenting() { return document.body.classList.contains('present'); }
+    async function enterPresent() {
+        if (isPresenting()) return;
+        if (questionArea.classList.contains('hidden')) {
+            if (selectedCategories.length === 0) {
+                selectedCategories = ['Light & Fun'];
+                createCategoryButtons();
+                updateCategoryLabel();
+            }
+            if (!isRoundMode) startCasualSession();
+        }
+        document.body.classList.add('present');
+        usedRealFullscreen = false;
+        try {
+            if (document.fullscreenEnabled && !document.fullscreenElement) {
+                await document.documentElement.requestFullscreen();
+                usedRealFullscreen = true;
+            }
+        } catch (e) { /* phones without it still get the full-window view */ }
+        try {
+            if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+        } catch (e) { /* screen may dim; that's fine */ }
+    }
+    function exitPresent() {
+        if (!isPresenting()) return;
+        document.body.classList.remove('present');
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    }
+    document.addEventListener('fullscreenchange', () => {
+        // Esc in real fullscreen leaves fullscreen; leave the big view too
+        if (!document.fullscreenElement && usedRealFullscreen) {
+            usedRealFullscreen = false;
+            exitPresent();
+        }
+    });
+    document.addEventListener('visibilitychange', async () => {
+        if (isPresenting() && document.visibilityState === 'visible' && navigator.wakeLock && !wakeLock) {
+            try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* fine */ }
+        }
+    });
 
     // ---------- Help tour ----------
     const TOUR = [
@@ -1131,6 +1387,64 @@
             input.focus();
         });
         document.getElementById('myQuestionsDone').addEventListener('click', closeMyQuestions);
+
+        // Deck links
+        const deckSheetEl = document.getElementById('deckSheet');
+        document.getElementById('deckLinkBtn').addEventListener('click', openDeckSheet);
+        document.getElementById('deckCopyBtn').addEventListener('click', e => copyDeckLink(e.currentTarget));
+        document.getElementById('deckShareBtn').addEventListener('click', shareDeckLink);
+        document.getElementById('deckCloseBtn').addEventListener('click', () => deckSheetEl.classList.add('hidden'));
+        deckSheetEl.addEventListener('click', e => { if (e.target === deckSheetEl) deckSheetEl.classList.add('hidden'); });
+        document.getElementById('deckLinkField').addEventListener('focus', e => e.target.select());
+        const importEl = document.getElementById('importSheet');
+        document.getElementById('importPlayBtn').addEventListener('click', () => acceptImport(true));
+        document.getElementById('importAddBtn').addEventListener('click', () => acceptImport(false));
+        document.getElementById('importCancelBtn').addEventListener('click', () => { pendingImport = null; importEl.classList.add('hidden'); });
+
+        // Home screen
+        const homeEl = document.getElementById('homeSheet');
+        document.getElementById('homeScreenBtn').addEventListener('click', openHomeSheet);
+        document.querySelectorAll('[data-open-home]').forEach(b => b.addEventListener('click', openHomeSheet));
+        document.getElementById('homeCloseBtn').addEventListener('click', () => homeEl.classList.add('hidden'));
+        homeEl.addEventListener('click', e => { if (e.target === homeEl) homeEl.classList.add('hidden'); });
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (!installEvent) return;
+            installEvent.prompt();
+            try { await installEvent.userChoice; } catch (e) { /* fine */ }
+            installEvent = null;
+            document.getElementById('installBtn').classList.add('hidden');
+            homeEl.classList.add('hidden');
+        });
+
+        // Full screen
+        document.getElementById('fullscreenBtn').addEventListener('click', enterPresent);
+        document.getElementById('exitPresentBtn').addEventListener('click', exitPresent);
+
+        // Keyboard: arrows/space move between cards, S saves, F full screen
+        document.addEventListener('keydown', e => {
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
+            const tag = (e.target.tagName || '').toLowerCase();
+            if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+            const sheetOpen = [...document.querySelectorAll('.sheet-backdrop')].some(el => !el.classList.contains('hidden'));
+            if (sheetOpen || tourStep >= 0) return;
+            if (e.key === 'Escape' && isPresenting()) { exitPresent(); return; }
+            if (questionArea.classList.contains('hidden')) {
+                if (e.key === 'f' || e.key === 'F') enterPresent();
+                return;
+            }
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                if (e.key === ' ' && tag === 'button') return;
+                e.preventDefault();
+                prevBtn.click();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                goBack();
+            } else if (e.key === 's' || e.key === 'S') {
+                saveBtn.click();
+            } else if (e.key === 'f' || e.key === 'F') {
+                isPresenting() ? exitPresent() : enterPresent();
+            }
+        });
         sheet().addEventListener('click', e => { if (e.target === sheet()) closeMyQuestions(); });
         document.addEventListener('keydown', e => {
             if (e.key !== 'Escape') return;
@@ -1222,11 +1536,7 @@
             favoritesToggleBtn.addEventListener('click', () => {
                 favoritesList.classList.toggle('collapsed');
                 // Toggle arrow direction
-                if (favoritesList.classList.contains('collapsed')) {
-                    favoritesToggleBtn.textContent = '▼';
-                } else {
-                    favoritesToggleBtn.textContent = '▲';
-                }
+                favoritesToggleBtn.textContent = favoritesList.classList.contains('collapsed') ? '▼' : '▲';
             });
         }
         // Touch and mouse events for swipe detection on the card
