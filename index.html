@@ -38,6 +38,7 @@
     <div id="app">
         <!-- Header with title and tagline -->
         <header>
+            <button id="helpBtn" class="help-btn" aria-label="How to use Spark" title="How to use Spark">?</button>
             <h1>Spark</h1>
             <p class="tagline">Never run out of things to talk about.</p>
         </header>
@@ -54,13 +55,6 @@
             </div>
             <!-- A short description that appears when a mode is selected -->
             <div id="modeDescription" class="mode-description hidden"></div>
-            <!-- Options panel with a toggle for sensitive filter (only casual options remain) -->
-            <div id="optionsPanel" class="options-panel">
-                <label class="toggle">
-                    <input type="checkbox" id="sensitiveFilterToggle">
-                    <span>Filter sensitive topics</span>
-                </label>
-            </div>
         </section>
         <!-- Round robin setup panel (hidden in casual mode) -->
         <section id="roundSetup" class="hidden">
@@ -84,6 +78,7 @@
                     <span>Everyone answers</span>
                 </label>
             </div>
+            <p id="roundError" class="form-error hidden" role="alert"></p>
             <button id="startRoundBtn" class="start-btn">Start Round</button>
         </section>
         <!-- Question display area; hidden until a category and mode are chosen -->
@@ -94,8 +89,10 @@
             <!-- Actions for navigating and saving -->
             <div class="actions">
                 <button id="shareBtn" title="Share this question" class="action-btn share-btn">Share</button>
-                <!-- The arrow icon has been replaced with a descriptive text button for clarity -->
-                <button id="prevBtn" title="Next question (Swipe left)" class="action-btn arrow-btn">Next Question</button>
+                <div class="actions-centre">
+                    <button id="backBtn" class="action-btn back-btn" title="Previous card" aria-label="Previous card" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9.5 6.5 4 12l5.5 5.5M4.5 12H15a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    <button id="prevBtn" title="Next question (Swipe left)" class="action-btn arrow-btn">Next Question</button>
+                </div>
                 <button id="saveBtn" title="Save to favorites (Swipe right)" class="action-btn star-btn" aria-label="Save to favorites"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.8 6.2 20.1l1.5-6.4L2.8 9.4l6.5-.6z" fill="currentColor"/></svg></button>
             </div>
             <!-- Informational label for modes like Everyone answers -->
@@ -119,14 +116,29 @@
             <div class="favorites-header">
                 <h2>Favorites</h2>
                 <button id="favoritesToggle" class="fav-toggle" title="Show/Hide favorites">▼</button>
-                <button id="clearFavoritesBtn" class="small-btn" title="Clear all favorites">Clear All</button>
+                <button id="playFavoritesBtn" class="small-btn" title="Play your favorites as a deck">Play</button>
             </div>
-            <p>Swipe right or tap the star to save a question.</p>
+            <p id="favoritesHint">Swipe right or tap the star to save a question. Tap a saved one to see its card.</p>
             <ul id="favoritesList" class="collapsed"></ul>
+            <button id="clearFavoritesBtn" class="text-btn" title="Remove all favorites">Clear all favorites</button>
         </section>
+    </div>
+    <!-- Write your own questions -->
+    <div id="myQuestionsSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="myQuestionsTitle">
+        <div class="sheet">
+            <h2 id="myQuestionsTitle">Your questions</h2>
+            <p class="sheet-note">Saved on this phone. They show up as the "My Questions" category.</p>
+            <form id="myQuestionForm" class="players-input">
+                <input type="text" id="myQuestionInput" maxlength="200" placeholder="Type a question" autocomplete="off">
+                <button type="submit" class="small-btn">Add</button>
+            </form>
+            <ul id="myQuestionsList" class="my-questions-list"></ul>
+            <button id="myQuestionsDone" class="start-btn">Done</button>
+        </div>
     </div>
     <script src="questions.js"></script>
     <script src="scenes.js"></script>
+    <script src="share-image.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

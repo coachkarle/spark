@@ -1,12 +1,13 @@
 // Spark service worker: caches the app so it works offline.
 // Bump CACHE when you change any file so phones pick up the new version.
-const CACHE = 'spark-v8';
+const CACHE = 'spark-v9';
 const FILES = [
     './',
     './index.html',
     './style.css',
     './questions.js',
     './scenes.js',
+    './share-image.js',
     './script.js',
     './manifest.json',
     './art/sun.webp',

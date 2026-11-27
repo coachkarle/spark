@@ -9,13 +9,37 @@
  */
 
 (() => {
-    // Flags for additional options
-    let filterSensitive = false;
+    // Heavier questions (grief, conflict, regret...) are left out unless the
+    // viewer opts in from the category menu.
+    let includeHeavy = false;
     let roundBoth = false;
     // Categories come from questions.js (SPARK_QUESTIONS). Each has a colour,
-    // everyday questions, and a separate list of sensitive questions that the
-    // "Filter sensitive topics" toggle removes from the deck.
+    // everyday questions, and a separate list of heavier ("sensitive") ones.
     const categories = SPARK_QUESTIONS;
+
+    // Special decks
+    const FAV = 'Favorites';
+    const MYQ = 'My Questions';
+    const FAV_COLOUR = '#d2452a';
+    // The viewer's own questions, stored on this device
+    let customQuestions = [];
+    categories[MYQ] = { color: '#a48a68', questions: customQuestions, sensitive: [] };
+
+    // Cards already shown, so Back can return to them
+    let history = [];
+
+    // Small storage helpers: storage can be missing or blocked, so never throw
+    function store(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* not saved */ }
+    }
+    function recall(key, fallback) {
+        try {
+            const v = JSON.parse(localStorage.getItem(key));
+            return v === null || v === undefined ? fallback : v;
+        } catch (e) {
+            return fallback;
+        }
+    }
 
     /**
      * Utility: lighten or darken a colour by a percentage. Accepts hex in
@@ -49,7 +73,7 @@
     let currentCategoryName = null;
     // The current question text
     let currentQuestion = '';
-    // Stored favourites loaded from localStorage
+    // Saved cards: [{ question, category }]
     let favorites = [];
 
     // Round robin state
@@ -110,7 +134,6 @@
 
     // Additional elements for toggles and info label
     // No casual both toggle: everyone answers is only available in round mode
-    const sensitiveFilterToggle = document.getElementById('sensitiveFilterToggle');
     const roundBothToggle = document.getElementById('roundBothToggle');
     const infoLabel = document.getElementById('infoLabel');
     // Description element displayed when a mode is selected
@@ -124,11 +147,26 @@
      * from localStorage and attach event listeners.
      */
     function init() {
-        createCategoryButtons();
+        includeHeavy = recall('sparkIncludeHeavy', false) === true;
+        customQuestions = recall('sparkMyQuestions', []).filter(q => typeof q === 'string' && q.trim());
+        categories[MYQ].questions = customQuestions;
         loadFavorites();
+        // Come back to the categories used last time. On a first visit, start
+        // with Light & Fun so there's a card to look at straight away.
+        const firstVisit = recall('sparkVisited', false) !== true;
+        const saved = recall('sparkCategories', null);
+        selectedCategories = (Array.isArray(saved) ? saved : ['Light & Fun'])
+            .filter(n => (n === FAV ? favorites.length > 0 : !!categories[n]));
+        createCategoryButtons();
+        updateCategoryLabel();
         attachListeners();
-        // Set the initial mode description based on the default mode (casual)
         updateModeDescription();
+        if (selectedCategories.length > 0) startCasualSession();
+        updateFavoritesVisibility();
+        if (firstVisit) {
+            store('sparkVisited', true);
+            setTimeout(() => startTour(), 700);
+        }
     }
 
     /**
@@ -137,34 +175,81 @@
      */
     function createCategoryButtons() {
         categoryContainer.innerHTML = '';
-        // Build each category as a dropdown item with a checkbox. This allows
-        // multiple categories to be selected simultaneously via the dropdown
-        Object.keys(categories).forEach(name => {
+        // Favorites deck first (only once something is saved), then the
+        // categories, then "My Questions" if the viewer wrote any.
+        const names = [];
+        if (favorites.length > 0) names.push(FAV);
+        Object.keys(categories).forEach(n => {
+            if (n === MYQ && customQuestions.length === 0) return;
+            names.push(n);
+        });
+        names.forEach(name => {
             const item = document.createElement('div');
             item.classList.add('category-item');
             item.dataset.category = name;
-            // Checkbox for toggling selection
+            item.classList.toggle('selected', selectedCategories.includes(name));
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
-            // Use an ID derived from the category name for the label
             checkbox.id = `cat-${name.replace(/\s+/g, '-')}`;
-            // Initialise checkbox state based on selectedCategories
             checkbox.checked = selectedCategories.includes(name);
-            checkbox.addEventListener('change', () => {
-                selectCategory(name);
-            });
-            // Label displays the category name
+            checkbox.addEventListener('change', () => selectCategory(name));
             const label = document.createElement('label');
             label.htmlFor = checkbox.id;
             const dot = document.createElement('span');
-            dot.className = 'category-dot';
-            dot.style.background = categories[name].color;
+            dot.className = 'category-dot' + (name === FAV ? ' is-fav' : '');
+            dot.style.background = name === FAV ? FAV_COLOUR : categories[name].color;
             label.appendChild(dot);
-            label.appendChild(document.createTextNode(name));
+            label.appendChild(document.createTextNode(
+                name === FAV ? `Favorites (${favorites.length})` : name));
             item.appendChild(checkbox);
             item.appendChild(label);
             categoryContainer.appendChild(item);
         });
+
+        // Menu footer: heavier questions opt-in, and writing your own
+        const foot = document.createElement('div');
+        foot.className = 'category-foot';
+        const heavy = document.createElement('label');
+        heavy.className = 'toggle';
+        heavy.htmlFor = 'includeHeavyToggle';
+        heavy.innerHTML = '<input type="checkbox" id="includeHeavyToggle"><span>Include heavier questions</span>';
+        foot.appendChild(heavy);
+        const heavyNote = document.createElement('p');
+        heavyNote.className = 'category-note';
+        heavyNote.textContent = 'Loss, regret, family conflict. Off by default.';
+        foot.appendChild(heavyNote);
+        const write = document.createElement('button');
+        write.type = 'button';
+        write.id = 'writeOwnBtn';
+        write.className = 'text-btn';
+        write.textContent = customQuestions.length ? 'Edit your own questions' : 'Write your own questions';
+        foot.appendChild(write);
+        categoryContainer.appendChild(foot);
+
+        const heavyBox = foot.querySelector('#includeHeavyToggle');
+        heavyBox.checked = includeHeavy;
+        heavyBox.addEventListener('change', () => {
+            includeHeavy = heavyBox.checked;
+            store('sparkIncludeHeavy', includeHeavy);
+            // Applies from the next card on
+            currentDeck = [];
+            deckIndex = 0;
+        });
+        write.addEventListener('click', () => {
+            categoryContainer.classList.add('hidden');
+            openMyQuestions();
+        });
+    }
+
+    function updateCategoryLabel() {
+        if (!categoryToggleBtn) return;
+        if (selectedCategories.length === 0) {
+            categoryToggleBtn.textContent = 'Choose categories ▾';
+        } else if (selectedCategories.length === 1) {
+            categoryToggleBtn.textContent = `${selectedCategories[0]} ▾`;
+        } else {
+            categoryToggleBtn.textContent = `${selectedCategories.length} selected ▾`;
+        }
     }
 
     /**
@@ -190,16 +275,8 @@
             // the change event in some browsers and cause duplicate toggles.
             item.classList.toggle('selected', selectedCategories.includes(cname));
         });
-        // Update the toggle button text to reflect the selection count or names
-        if (categoryToggleBtn) {
-            if (selectedCategories.length === 0) {
-                categoryToggleBtn.textContent = 'Choose categories ▾';
-            } else if (selectedCategories.length === 1) {
-                categoryToggleBtn.textContent = `${selectedCategories[0]} ▾`;
-            } else {
-                categoryToggleBtn.textContent = `${selectedCategories.length} selected ▾`;
-            }
-        }
+        updateCategoryLabel();
+        store('sparkCategories', selectedCategories);
         // Rebuild the deck when categories change
         buildDeck();
         // Start casual session or hide question area based on selection and mode
@@ -208,8 +285,8 @@
                 startCasualSession();
             } else {
                 questionArea.classList.add('hidden');
-                favoritesSection.classList.add('hidden');
                 infoLabel.classList.add('hidden');
+                updateFavoritesVisibility();
             }
         }
     }
@@ -223,12 +300,12 @@
         // Casual mode only runs when there are selected categories
         if (!selectedCategories || selectedCategories.length === 0) {
             questionArea.classList.add('hidden');
-            favoritesSection.classList.add('hidden');
+            updateFavoritesVisibility();
             return;
         }
         roundSetup.classList.add('hidden');
         roundInfo.classList.add('hidden');
-        favoritesSection.classList.remove('hidden');
+        updateFavoritesVisibility();
         questionArea.classList.remove('hidden');
         // Build a fresh deck and load the first question
         buildDeck();
@@ -242,14 +319,15 @@
      * reveals the round info panel.
      */
     function startRoundSession() {
+        const err = document.getElementById('roundError');
+        const fail = msg => { err.textContent = msg; err.classList.remove('hidden'); };
         if (!selectedCategories || selectedCategories.length === 0) {
-            alert('Please select at least one category first.');
-            return;
+            return fail('Choose at least one category first.');
         }
         if (players.length === 0) {
-            alert('Add at least one player.');
-            return;
+            return fail('Add at least one player.');
         }
+        err.classList.add('hidden');
         // Initialise scores and state
         scores = {};
         players.forEach(p => { scores[p] = 0; });
@@ -297,10 +375,38 @@
             return;
         }
         // Grab the next question from the deck and advance the index
-        const entry = currentDeck[deckIndex++];
-        currentCategoryName = entry.category;
+        showEntry(currentDeck[deckIndex++]);
+    }
+
+    /**
+     * Put a card on top of the deck. The card it replaces goes into history so
+     * Back can bring it back.
+     */
+    function showEntry(entry, { remember = true } = {}) {
+        if (remember && currentQuestion) {
+            history.push({ category: currentCategoryName, question: currentQuestion });
+            if (history.length > 50) history.shift();
+        }
+        currentCategoryName = categories[entry.category] ? entry.category : 'Light & Fun';
         currentQuestion = entry.question;
         updateCard();
+        updateBackButton();
+    }
+
+    function goBack() {
+        if (history.length === 0) return;
+        showEntry(history.pop(), { remember: false });
+        questionCard.classList.add('no-anim', 'entering-back');
+        requestAnimationFrame(() => {
+            void questionCard.offsetWidth;
+            questionCard.classList.remove('no-anim');
+            requestAnimationFrame(() => questionCard.classList.remove('entering-back'));
+        });
+    }
+
+    function updateBackButton() {
+        const back = document.getElementById('backBtn');
+        if (back) back.disabled = history.length === 0;
     }
 
     /**
@@ -338,6 +444,7 @@
             questionCard.insertAdjacentHTML('beforeend',
                 window.SparkScene.render(currentCategoryName, categories[currentCategoryName].color, currentQuestion, dark));
         }
+        scheduleShareImage();
         // Reset animation classes
         questionCard.classList.remove('slide-left', 'slide-right');
         if (animationClass) {
@@ -427,11 +534,20 @@
          */
         const seen = new Set();
         selectedCategories.forEach(name => {
+            if (name === FAV) {
+                // Favorites keep their own category, scene and colour
+                favorites.forEach(f => {
+                    if (seen.has(f.question)) return;
+                    seen.add(f.question);
+                    currentDeck.push({ category: f.category, question: f.question });
+                });
+                return;
+            }
             const cat = categories[name];
             if (!cat || !Array.isArray(cat.questions)) return;
-            const pool = filterSensitive
-                ? cat.questions
-                : cat.questions.concat(cat.sensitive || []);
+            const pool = includeHeavy
+                ? cat.questions.concat(cat.sensitive || [])
+                : cat.questions;
             pool.forEach(q => {
                 // Skip duplicates
                 if (seen.has(q)) return;
@@ -449,29 +565,37 @@
      */
     function saveCurrentQuestion() {
         if (!currentQuestion) return;
-        if (!favorites.includes(currentQuestion)) {
-            favorites.push(currentQuestion);
+        if (!favorites.some(f => f.question === currentQuestion)) {
+            favorites.push({ question: currentQuestion, category: currentCategoryName });
             persistFavorites();
             renderFavorites();
         }
     }
 
     /**
-     * Render the favourites list in the DOM.
+     * Render the favourites list. Tapping a saved question shows its card.
      */
     function renderFavorites() {
         favoritesList.innerHTML = '';
-        favorites.forEach((q, index) => {
+        favorites.forEach((f, index) => {
             const li = document.createElement('li');
-            // span for the question text
-            const textSpan = document.createElement('span');
-            textSpan.textContent = q;
-            li.appendChild(textSpan);
-            // delete button
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'fav-open';
+            open.title = 'Show this card';
+            const dot = document.createElement('span');
+            dot.className = 'category-dot';
+            dot.style.background = (categories[f.category] || categories['Light & Fun']).color;
+            open.appendChild(dot);
+            open.appendChild(document.createTextNode(f.question));
+            open.addEventListener('click', () => openFavorite(f));
+            li.appendChild(open);
             const delBtn = document.createElement('button');
+            delBtn.type = 'button';
             delBtn.classList.add('delete-fav-btn');
             delBtn.textContent = '✕';
             delBtn.title = 'Remove from favorites';
+            delBtn.setAttribute('aria-label', 'Remove from favorites');
             delBtn.addEventListener('click', () => {
                 favorites.splice(index, 1);
                 persistFavorites();
@@ -480,33 +604,284 @@
             li.appendChild(delBtn);
             favoritesList.appendChild(li);
         });
+        const play = document.getElementById('playFavoritesBtn');
+        if (play) play.disabled = favorites.length === 0;
+        const clear = document.getElementById('clearFavoritesBtn');
+        if (clear) clear.classList.toggle('hidden', favorites.length === 0);
+        // The Favorites deck appears in the menu once there's something in it
+        if (favorites.length === 0 && selectedCategories.includes(FAV)) {
+            selectedCategories = selectedCategories.filter(n => n !== FAV);
+            store('sparkCategories', selectedCategories);
+            updateCategoryLabel();
+        }
+        createCategoryButtons();
+        updateFavoritesVisibility();
     }
 
-    /**
-     * Persist the favourites array to localStorage.
-     */
-    function persistFavorites() {
-        try {
-            localStorage.setItem('sparkFavorites', JSON.stringify(favorites));
-        } catch (e) {
-            console.warn('Unable to persist favorites:', e);
+    function updateFavoritesVisibility() {
+        // Favorites live with casual play; show them whenever there's a card
+        // on screen or something saved to come back to.
+        const show = !isRoundMode && (favorites.length > 0 || selectedCategories.length > 0);
+        favoritesSection.classList.toggle('hidden', !show);
+    }
+
+    function openFavorite(f) {
+        questionArea.classList.remove('hidden');
+        showEntry({ category: f.category, question: f.question });
+        questionArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function playFavorites() {
+        if (favorites.length === 0) return;
+        selectedCategories = [FAV];
+        store('sparkCategories', selectedCategories);
+        updateCategoryLabel();
+        createCategoryButtons();
+        if (isRoundMode) {
+            buildDeck();
+        } else {
+            startCasualSession();
+            questionArea.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     }
 
+    function persistFavorites() {
+        store('sparkFavorites', favorites);
+    }
+
     /**
-     * Load favourites from localStorage into the favourites array.
+     * Load favourites. Older versions saved plain strings; those are matched
+     * back to their category.
      */
     function loadFavorites() {
-        try {
-            const saved = JSON.parse(localStorage.getItem('sparkFavorites'));
-            if (Array.isArray(saved)) {
-                favorites = saved;
-            }
-        } catch (e) {
-            console.warn('Unable to load favorites:', e);
-        }
+        const saved = recall('sparkFavorites', []);
+        const findCategory = q => Object.keys(categories).find(n =>
+            categories[n].questions.includes(q) || (categories[n].sensitive || []).includes(q)) || 'Light & Fun';
+        favorites = (Array.isArray(saved) ? saved : []).map(f =>
+            typeof f === 'string' ? { question: f, category: findCategory(f) } : f
+        ).filter(f => f && typeof f.question === 'string');
+        // Save the upgraded format straight away
+        if (Array.isArray(saved) && saved.some(f => typeof f === 'string')) persistFavorites();
         renderFavorites();
     }
+
+    // ---------- Your own questions ----------
+    const sheet = () => document.getElementById('myQuestionsSheet');
+    function openMyQuestions() {
+        renderMyQuestions();
+        sheet().classList.remove('hidden');
+        setTimeout(() => document.getElementById('myQuestionInput').focus(), 50);
+    }
+    function closeMyQuestions() {
+        sheet().classList.add('hidden');
+        createCategoryButtons();
+    }
+    function saveMyQuestions() {
+        categories[MYQ].questions = customQuestions;
+        store('sparkMyQuestions', customQuestions);
+        currentDeck = [];
+        deckIndex = 0;
+        if (customQuestions.length === 0 && selectedCategories.includes(MYQ)) {
+            selectedCategories = selectedCategories.filter(n => n !== MYQ);
+            store('sparkCategories', selectedCategories);
+            updateCategoryLabel();
+        }
+    }
+    function renderMyQuestions() {
+        const list = document.getElementById('myQuestionsList');
+        list.innerHTML = '';
+        if (customQuestions.length === 0) {
+            const li = document.createElement('li');
+            li.className = 'empty';
+            li.textContent = 'No questions yet. Try one your group would love, like an inside joke.';
+            list.appendChild(li);
+            return;
+        }
+        customQuestions.forEach((q, i) => {
+            const li = document.createElement('li');
+            const t = document.createElement('span');
+            t.textContent = q;
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'delete-fav-btn';
+            del.textContent = '✕';
+            del.setAttribute('aria-label', 'Delete question');
+            del.addEventListener('click', () => {
+                customQuestions.splice(i, 1);
+                saveMyQuestions();
+                renderMyQuestions();
+            });
+            li.appendChild(t);
+            li.appendChild(del);
+            list.appendChild(li);
+        });
+    }
+
+    // ---------- Share as an image ----------
+    // The image is drawn ahead of time so tapping Share can open the share
+    // sheet immediately (phones only allow it right after a tap).
+    let shareImage = { key: '', blob: null, pending: null };
+    let shareTimer = null;
+    function scheduleShareImage() {
+        clearTimeout(shareTimer);
+        shareTimer = setTimeout(prepareShareImage, 450);
+    }
+    function prepareShareImage() {
+        if (!currentQuestion || !window.SparkShareImage) return null;
+        const key = currentCategoryName + '|' + currentQuestion;
+        if (shareImage.key === key && (shareImage.blob || shareImage.pending)) return shareImage.pending;
+        const card = { category: currentCategoryName, color: categories[currentCategoryName].color, question: currentQuestion };
+        shareImage = { key, blob: null, pending: null };
+        shareImage.pending = window.SparkShareImage.render(card)
+            .then(blob => {
+                if (shareImage.key === key) shareImage.blob = blob;
+                return blob;
+            })
+            .catch(() => null);
+        return shareImage.pending;
+    }
+    function fileName(q) {
+        return 'spark-' + q.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '.png';
+    }
+    async function shareCurrentCard(btn) {
+        if (!currentQuestion) return;
+        const text = `${currentQuestion}\n\n(from Spark)`;
+        const flash = msg => {
+            btn.textContent = msg;
+            setTimeout(() => { btn.textContent = 'Share'; }, 1800);
+        };
+        const key = currentCategoryName + '|' + currentQuestion;
+        let blob = shareImage.key === key ? shareImage.blob : null;
+        if (!blob) {
+            btn.textContent = 'Making image…';
+            blob = await prepareShareImage();
+            btn.textContent = 'Share';
+        }
+        if (blob) {
+            const file = new File([blob], fileName(currentQuestion), { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file], text: currentQuestion });
+                    return;
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                    // Fall through: download instead
+                }
+            }
+            // Computers (and phones without file sharing): save the picture.
+            // Inside an embedded preview (like Claude's), downloads are blocked,
+            // so skip straight to copying the text there.
+            const embedded = window.self !== window.top;
+            if (!embedded) try {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = file.name;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                flash('Image saved');
+                return;
+            } catch (e) { /* fall through to text */ }
+        }
+        try {
+            if (navigator.share) {
+                await navigator.share({ text });
+                return;
+            }
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+        }
+        try {
+            await navigator.clipboard.writeText(text);
+            flash('Copied!');
+        } catch (e) {
+            flash('Couldn’t share');
+        }
+    }
+
+    // ---------- Help tour ----------
+    const TOUR = [
+        { el: '#categoryToggleBtn', text: 'Pick one or more categories. Each one has its own little paper scene.' },
+        { el: '#cardContainer', text: 'Swipe left to skip, swipe right to save. The buttons below do the same.' },
+        { el: '.actions', text: 'Went past a good one? The arrow brings it back. Share turns the card into a picture you can text or save.' },
+        { el: '#roundRobinModeBtn', text: 'With a group? Round Robin takes turns, with a timer and points.' },
+        { el: '#favoritesSection', text: 'Saved cards land here. Tap one to see it, or press Play to use your favorites as a deck. Handy for picking questions before a get-together.' }
+    ];
+    let tourStep = -1;
+    function startTour() {
+        if (isRoundMode) casualBtn.click();
+        if (selectedCategories.length === 0) {
+            selectedCategories = ['Light & Fun'];
+            createCategoryButtons();
+            updateCategoryLabel();
+            startCasualSession();
+        }
+        favoritesSection.classList.remove('hidden');
+        tourStep = 0;
+        showTourStep();
+    }
+    function endTour() {
+        tourStep = -1;
+        const t = document.getElementById('tour');
+        if (t) t.remove();
+        updateFavoritesVisibility();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function showTourStep() {
+        let t = document.getElementById('tour');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'tour';
+            t.className = 'tour';
+            t.innerHTML = '<div class="tour-spot"></div><div class="tour-tip" role="dialog" aria-live="polite">' +
+                '<p class="tour-text"></p><div class="tour-row"><span class="tour-count"></span>' +
+                '<button type="button" class="text-btn tour-skip">Skip</button>' +
+                '<button type="button" class="small-btn tour-next">Next</button></div></div>';
+            document.body.appendChild(t);
+            t.querySelector('.tour-skip').addEventListener('click', endTour);
+            t.querySelector('.tour-next').addEventListener('click', () => {
+                tourStep++;
+                if (tourStep >= TOUR.length) endTour();
+                else showTourStep();
+            });
+            t.addEventListener('click', e => { if (e.target === t) endTour(); });
+        }
+        const step = TOUR[tourStep];
+        const target = document.querySelector(step.el);
+        if (!target || target.offsetParent === null) {
+            tourStep++;
+            return tourStep >= TOUR.length ? endTour() : showTourStep();
+        }
+        target.scrollIntoView({ block: 'center', behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto' });
+        t.querySelector('.tour-text').textContent = step.text;
+        t.querySelector('.tour-count').textContent = `${tourStep + 1} of ${TOUR.length}`;
+        t.querySelector('.tour-next').textContent = tourStep === TOUR.length - 1 ? 'Done' : 'Next';
+        requestAnimationFrame(() => positionTour(target));
+    }
+    function positionTour(target) {
+        const t = document.getElementById('tour');
+        if (!t || tourStep < 0) return;
+        const r = target.getBoundingClientRect();
+        const pad = 8;
+        const spot = t.querySelector('.tour-spot');
+        spot.style.left = (r.left - pad) + 'px';
+        spot.style.top = (r.top - pad) + 'px';
+        spot.style.width = (r.width + pad * 2) + 'px';
+        spot.style.height = (r.height + pad * 2) + 'px';
+        const tip = t.querySelector('.tour-tip');
+        const vh = window.innerHeight;
+        const below = r.bottom + pad + 12;
+        const tipH = tip.offsetHeight || 140;
+        tip.style.top = (below + tipH < vh ? below : Math.max(12, r.top - pad - 12 - tipH)) + 'px';
+    }
+    window.addEventListener('resize', () => {
+        if (tourStep >= 0) {
+            const target = document.querySelector(TOUR[tourStep].el);
+            if (target) positionTour(target);
+        }
+    });
 
     /**
      * Advance to the next player in the round robin. Wraps around
@@ -617,7 +992,6 @@
                 roundSetup.classList.add('hidden');
                 roundInfo.classList.add('hidden');
                 // Show favourites again when exiting round mode
-                favoritesSection.classList.remove('hidden');
                 // Stop any running timer
                 if (timerId) {
                     clearInterval(timerId);
@@ -626,6 +1000,7 @@
                 timerDisplay.textContent = '';
                 // Start casual session if categories selected
                 if (selectedCategories.length > 0) startCasualSession();
+                updateFavoritesVisibility();
                 updateInfoLabel();
                 updateModeDescription();
             }
@@ -671,6 +1046,29 @@
         saveBtn.addEventListener('click', () => {
             // Save then load next question or advance player
             updateCard('slide-right');
+        });
+        document.getElementById('backBtn').addEventListener('click', goBack);
+        document.getElementById('playFavoritesBtn').addEventListener('click', playFavorites);
+        document.getElementById('helpBtn').addEventListener('click', startTour);
+        // Your own questions
+        document.getElementById('myQuestionForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const input = document.getElementById('myQuestionInput');
+            let q = input.value.trim().replace(/\s+/g, ' ');
+            if (!q) return;
+            if (!/[?.!]$/.test(q)) q += '?';
+            if (!customQuestions.includes(q)) customQuestions.push(q);
+            input.value = '';
+            saveMyQuestions();
+            renderMyQuestions();
+            input.focus();
+        });
+        document.getElementById('myQuestionsDone').addEventListener('click', closeMyQuestions);
+        sheet().addEventListener('click', e => { if (e.target === sheet()) closeMyQuestions(); });
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (!sheet().classList.contains('hidden')) closeMyQuestions();
+            if (tourStep >= 0) endTour();
         });
         // Add player button
         addPlayerBtn.addEventListener('click', () => {
@@ -729,9 +1127,24 @@
             });
         }
 
-        // Clear favourites button: remove all saved questions
+        // Clear favourites: asks once more before removing everything
         if (clearFavoritesBtn) {
+            let armed = null;
             clearFavoritesBtn.addEventListener('click', () => {
+                if (!armed) {
+                    clearFavoritesBtn.textContent = `Tap again to remove all ${favorites.length}`;
+                    clearFavoritesBtn.classList.add('armed');
+                    armed = setTimeout(() => {
+                        armed = null;
+                        clearFavoritesBtn.textContent = 'Clear all favorites';
+                        clearFavoritesBtn.classList.remove('armed');
+                    }, 3500);
+                    return;
+                }
+                clearTimeout(armed);
+                armed = null;
+                clearFavoritesBtn.textContent = 'Clear all favorites';
+                clearFavoritesBtn.classList.remove('armed');
                 favorites = [];
                 persistFavorites();
                 renderFavorites();
@@ -806,45 +1219,10 @@
         new MutationObserver(() => { if (currentQuestion) updateCard(); })
             .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-        // Share the current question (native share sheet on phones, clipboard elsewhere)
+        // Share the current card as a picture (share sheet on phones, download elsewhere)
         const shareBtn = document.getElementById('shareBtn');
-        if (shareBtn) {
-            shareBtn.addEventListener('click', async () => {
-                if (!currentQuestion) return;
-                const text = `${currentQuestion}\n\n(from Spark)`;
-                try {
-                    if (navigator.share) {
-                        try {
-                            await navigator.share({ text });
-                            return;
-                        } catch (shareErr) {
-                            if (shareErr && shareErr.name === 'AbortError') return;
-                            // Share sheet unavailable: fall through to copying
-                        }
-                    }
-                    await navigator.clipboard.writeText(text);
-                    shareBtn.textContent = 'Copied!';
-                } catch (err) {
-                    if (err && err.name === 'AbortError') return; // user closed share sheet
-                    shareBtn.textContent = 'Couldn’t copy';
-                }
-                setTimeout(() => { shareBtn.textContent = 'Share'; }, 1500);
-            });
-        }
+        if (shareBtn) shareBtn.addEventListener('click', () => shareCurrentCard(shareBtn));
 
-        // Option toggles
-        // Toggle for sensitive topics filter
-        sensitiveFilterToggle.addEventListener('change', (e) => {
-            filterSensitive = e.target.checked;
-            try { localStorage.setItem('sparkFilterSensitive', filterSensitive ? '1' : '0'); } catch (err) {}
-            // Rebuild the deck so the change applies from the next question on
-            currentDeck = [];
-            deckIndex = 0;
-        });
-        try {
-            filterSensitive = localStorage.getItem('sparkFilterSensitive') === '1';
-            sensitiveFilterToggle.checked = filterSensitive;
-        } catch (err) {}
         // Toggle for everyone answers in round mode
         roundBothToggle.addEventListener('change', (e) => {
             roundBoth = e.target.checked;
@@ -876,7 +1254,8 @@
         }
         // Hide the category menu when clicking outside of it
         document.addEventListener('click', (e) => {
-            if (categoryContainer && !categoryContainer.contains(e.target) && e.target !== categoryToggleBtn) {
+            if (categoryContainer && !categoryContainer.contains(e.target) && e.target !== categoryToggleBtn
+                && !sheet().contains(e.target)) {
                 const wasVisible = !categoryContainer.classList.contains('hidden');
                 categoryContainer.classList.add('hidden');
                 // If the menu was visible and is now hidden, start the casual session if appropriate

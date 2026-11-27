@@ -83,9 +83,7 @@
     const CRESTS = [60, 46, 32, 18];
     const AMPS = [16, 12, 9, 6];
 
-    function hillLayer(r, i, colour) {
-        const baseY = H * (1 - CRESTS[i] / 100);
-        const d = hillPath(r, baseY, AMPS[i]);
+    function hillSvg(d, colour) {
         return `<svg class="scene-layer" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">` +
             `<path d="${d}" fill="${colour}" filter="url(#papercut)"/>` +
             `<path d="${d}" fill="url(#paper-fiber)" filter="url(#papercut-edge)" class="scene-fiber"/>` +
@@ -94,6 +92,8 @@
 
     // ---------- motifs ----------
     /*
+     *   img      art/<img>.webp (null = no motif, just sky and hills)
+     *   light    optional lit layer drawn exactly over the motif (glows at night)
      *   w        width (% of scene width)
      *   bottom   distance from the scene's bottom edge (%)
      *   x        [min, max] left position (%)
@@ -110,55 +110,77 @@
         'Road Trip':         { img: 'road',    w: 36, bottom: -3, x: [22, 44], behind: 4, sky: 'clouds' },
         'Holiday Dinner':    { img: 'pines',   w: 36, bottom: 25, x: [6, 58],  behind: 2, sky: 'stars' },
         'Future':            { img: 'planet',  w: 34, bottom: 55, x: [6, 58],  behind: 0, sky: 'stars' },
-        'Silly & Random':    { img: 'balloon', w: 15, bottom: 52, x: [10, 74], behind: 1, sky: 'clouds' }
+        'Silly & Random':    { img: 'balloon', w: 15, bottom: 52, x: [10, 74], behind: 1, sky: 'clouds' },
+        'My Questions':      { img: null,      w: 30, bottom: 0,  x: [20, 50], behind: 0, sky: 'clouds' }
     };
 
-    function img(name, cls, style) {
-        return `<img class="${cls}" src="art/${name}.webp" alt="" draggable="false" style="${style}">`;
-    }
-
-    function skyItems(r, kind, motifLeft, motifW, starColour) {
+    function sky(r, kind, motifLeft, motifW, starColour) {
         // Sky details go on the opposite side of the motif so they don't collide
         const motifCentre = motifLeft + motifW / 2;
         const side = motifCentre > 50 ? [4, 38] : [56, 84];
-        let html = '';
+        const items = [];
         if (kind === 'clouds') {
-            html += img('cloud-1', 'scene-sky', `left:${between(r, side[0], side[1]).toFixed(1)}%;bottom:${between(r, 66, 78).toFixed(1)}%;width:${between(r, 17, 22).toFixed(1)}%`);
+            items.push({ kind: 'img', name: 'cloud-1', left: between(r, side[0], side[1]), bottom: between(r, 66, 78), w: between(r, 17, 22) });
             if (r() > 0.45) {
-                html += img('cloud-2', 'scene-sky', `left:${between(r, 4, 82).toFixed(1)}%;bottom:${between(r, 86, 92).toFixed(1)}%;width:${between(r, 10, 13).toFixed(1)}%`);
+                items.push({ kind: 'img', name: 'cloud-2', left: between(r, 4, 82), bottom: between(r, 86, 92), w: between(r, 10, 13) });
             }
         } else {
             const n = 2 + Math.floor(r() * 2);
             for (let i = 0; i < n; i++) {
                 const x = i === 0 ? between(r, side[0], side[1]) : between(r, 4, 92);
                 if (Math.abs(x - motifCentre) < motifW / 2 + 4) continue;
-                // Stars are tinted paper (masked), so they show on a light card too
-                html += `<span class="scene-star" style="--c:${starColour};left:${x.toFixed(1)}%;bottom:${between(r, 70, 92).toFixed(1)}%;width:${between(r, 3.5, 6).toFixed(1)}%"></span>`;
+                items.push({ kind: 'star', colour: starColour, left: x, bottom: between(r, 70, 92), w: between(r, 3.5, 6) });
             }
         }
-        return html;
+        return items;
     }
 
-    function render(category, color, seedText, dark) {
+    /*
+     * The scene as plain data, so the card (HTML) and the share image (canvas)
+     * draw exactly the same thing. Positions are % of the scene box.
+     */
+    function layout(category, color, seedText, dark) {
         const r = rng(hash(category + '|' + seedText));
         const m = MOTIFS[category] || MOTIFS['Light & Fun'];
         const colours = hillColours(color, dark);
         const left = between(r, m.x[0], m.x[1]);
         const starColour = dark ? '#f3e2bd' : mix(color, '#ffffff', 0.15);
-
-        const pos = `left:${left.toFixed(1)}%;bottom:${m.bottom}%;width:${m.w}%`;
-        const motif = img(m.img, 'scene-motif' + (m.glow ? ' glow' : ''), pos);
-            // A separate layer for anything lit (the lamp's glass), so it can glow at night
-            + (m.light ? img(m.light, 'scene-light', pos) : '');
-
-        let html = skyItems(r, m.sky, left, m.w, starColour);
+        const skyItems = sky(r, m.sky, left, m.img ? m.w : 0, starColour);
+        const hills = [];
         for (let i = 0; i < 4; i++) {
-            if (m.behind === i) html += motif;
-            html += hillLayer(r, i, colours[i]);
+            hills.push({ d: hillPath(r, H * (1 - CRESTS[i] / 100), AMPS[i]), colour: colours[i] });
         }
-        if (m.behind >= 4) html += motif;
+        const motif = m.img
+            ? { img: m.img, light: m.light || null, glow: !!m.glow, left, bottom: m.bottom, w: m.w, behind: m.behind }
+            : null;
+        return { viewBox: [W, H], sky: skyItems, hills, motif };
+    }
+
+    const pct = v => v.toFixed(1) + '%';
+    function imgTag(name, cls, it) {
+        return `<img class="${cls}" src="art/${name}.webp" alt="" draggable="false" style="left:${pct(it.left)};bottom:${pct(it.bottom)};width:${pct(it.w)}">`;
+    }
+
+    function render(category, color, seedText, dark) {
+        const L = layout(category, color, seedText, dark);
+        let html = L.sky.map(it => it.kind === 'img'
+            ? imgTag(it.name, 'scene-sky', it)
+            // Stars are tinted paper (masked), so they show on a light card too
+            : `<span class="scene-star" style="--c:${it.colour};left:${pct(it.left)};bottom:${pct(it.bottom)};width:${pct(it.w)}"></span>`
+        ).join('');
+        let motif = '';
+        if (L.motif) {
+            motif = imgTag(L.motif.img, 'scene-motif' + (L.motif.glow ? ' glow' : ''), L.motif);
+            // A separate layer for anything lit (the lamp's glass), so it can glow at night
+            if (L.motif.light) motif += imgTag(L.motif.light, 'scene-light', L.motif);
+        }
+        L.hills.forEach((h, i) => {
+            if (L.motif && L.motif.behind === i) html += motif;
+            html += hillSvg(h.d, h.colour);
+        });
+        if (L.motif && L.motif.behind >= 4) html += motif;
         return `<div class="card-scene" aria-hidden="true">${html}</div>`;
     }
 
-    window.SparkScene = { render };
+    window.SparkScene = { render, layout, motifs: MOTIFS };
 })();

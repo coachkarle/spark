@@ -878,3 +878,206 @@ header h1::after {
         animation-duration: 0.01ms !important;
     }
 }
+
+/* ---------------------------------------------------------------
+   Help button, back button, small text buttons
+   --------------------------------------------------------------- */
+header { position: relative; }
+.help-btn {
+    position: absolute;
+    top: 0.2rem;
+    right: 0;
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 50%;
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--ink-soft);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
+    cursor: pointer;
+}
+.help-btn:hover { color: var(--ink); }
+.help-btn:active { transform: translateY(1px); box-shadow: 0 0 1px rgba(var(--sh), 0.35); }
+
+.actions-centre {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.back-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--ink);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
+}
+.back-btn:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+.arrow-btn { padding: 0.92rem 1.35rem; }
+
+.text-btn {
+    border: none;
+    background: none;
+    padding: 0.4rem 0.2rem;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.text-btn:hover { color: var(--ink); }
+.text-btn.armed { color: var(--accent); }
+.small-btn:disabled { opacity: 0.4; cursor: default; }
+
+.form-error {
+    margin: 0.6rem 0 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+/* Back brings the previous card in from the left */
+.card.entering-back { transform: translateX(-30px) rotate(-3deg); opacity: 0; }
+
+/* ---------------------------------------------------------------
+   Category menu footer
+   --------------------------------------------------------------- */
+.category-foot {
+    margin-top: 0.35rem;
+    padding: 0.7rem 0.65rem 0.35rem;
+    border-top: 1px dashed rgba(var(--sh), 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+}
+.category-foot .toggle { color: var(--ink); font-size: 0.9rem; }
+.category-note { margin: 0 0 0.2rem 2.9rem; font-size: 0.78rem; color: var(--ink-soft); }
+.category-dot.is-fav {
+    border-radius: 0;
+    clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    box-shadow: none;
+}
+
+/* ---------------------------------------------------------------
+   Favorites: each slip opens its card
+   --------------------------------------------------------------- */
+.fav-open {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0;
+    border: none;
+    background: none;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+.fav-open .category-dot { flex-shrink: 0; margin: 0; width: 0.6rem; height: 0.6rem; }
+.fav-open:hover { color: var(--accent); }
+#favoritesSection > #clearFavoritesBtn { margin-top: 0.4rem; }
+
+/* ---------------------------------------------------------------
+   Sheet: write your own questions
+   --------------------------------------------------------------- */
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 1rem max(16px, env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: rgba(var(--sh), 0.35);
+}
+@media (min-width: 560px) { .sheet-backdrop { align-items: center; } }
+.sheet {
+    width: 100%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 1.4rem 1.3rem 1.2rem;
+    border-radius: var(--radius);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-3);
+    animation: sheet-up 0.22s ease-out;
+}
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet h2 {
+    margin: 0 0 0.25rem;
+    font-family: var(--serif);
+    font-variation-settings: 'SOFT' 100;
+    font-size: 1.45rem;
+}
+.sheet-note { margin: 0 0 1rem; font-size: 0.88rem; color: var(--ink-soft); }
+.my-questions-list {
+    list-style: none;
+    margin: 0.6rem 0 1rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+.my-questions-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 4px;
+    font-family: var(--serif);
+    font-variation-settings: 'SOFT' 100;
+    background: var(--grain), var(--paper-2);
+    box-shadow: var(--lift-1);
+}
+.my-questions-list li span { flex: 1; min-width: 0; }
+.my-questions-list li.empty {
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    background: none;
+    box-shadow: none;
+    padding: 0.4rem 0;
+}
+.sheet .start-btn { width: 100%; margin-top: 0; }
+
+/* ---------------------------------------------------------------
+   Help tour
+   --------------------------------------------------------------- */
+.tour { position: fixed; inset: 0; z-index: 300; }
+.tour-spot {
+    position: fixed;
+    border-radius: 16px;
+    box-shadow: 0 0 0 9999px rgba(20, 14, 8, 0.55);
+    transition: all 0.25s ease;
+    pointer-events: none;
+}
+.tour-tip {
+    position: fixed;
+    left: max(16px, env(safe-area-inset-left, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 1rem 1.1rem 0.8rem;
+    border-radius: var(--radius);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-3);
+    transition: top 0.25s ease;
+}
+.tour-text {
+    margin: 0 0 0.7rem;
+    font-family: var(--serif);
+    font-variation-settings: 'SOFT' 100;
+    font-size: 1.05rem;
+    line-height: 1.4;
+}
+.tour-row { display: flex; align-items: center; gap: 0.6rem; }
+.tour-count { margin-right: auto; font-size: 0.8rem; color: var(--ink-soft); }
