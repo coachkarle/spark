@@ -1,703 +1,880 @@
 /*
- * Spark conversation starter app styles
+ * Spark — paper-cut design
  *
- * The design embraces a dark, modern aesthetic with pops of
- * colour to indicate each conversation category. Cards are large
- * and legible, with smooth animations on swipe actions. The UI
- * scales down gracefully on small screens and remains accessible
- * on larger devices.
+ * Everything on screen is meant to read as a physical piece of paper:
+ *   - every surface has real grain (SVG noise, not a flat colour)
+ *   - things that sit "on top" cast layered shadows: a tight contact
+ *     shadow plus a soft ambient one, the way paper actually lifts
+ *   - things that are "cut into" the page (slots, inputs) are inset
+ *   - pressing a control pushes the paper down (shadow shrinks)
+ *   - each card carries a layered paper-cut scene (see scenes.js)
+ *
+ * Dark mode is the same paper craft in charcoal card stock, lit warmly.
  */
 
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..800,0..100&family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
+
 :root {
-    /* Light, pleasant tinted background and modern palette */
-    /* Use a soft, muted violet palette throughout the app */
-    --bg-color: #faf8fd;
-    --primary-text: #2f2a3b;
-    --secondary-text: #5c5870;
-    --accent-color: #bda7ff; /* pastel violet accent */
-    --action-color: #c8b3ff; /* pale lilac for action buttons */
-    /* Light violet background for the question card */
-    /* Make the card background much lighter for better contrast with black text */
-    --card-bg: #f9f5ff;
-    --border-radius: 16px;
+    --table: #e9dfcd;
+    --paper: #fbf6ec;
+    --paper-2: #f3ead9;
+    --slot: #e2d6c1;
+    --line: #dccfb8;
+    --ink: #221c15;
+    --ink-soft: #6e6353;
+    --accent: #d2452a;
+    --on-ink: #fbf6ec;
+    --sh: 59, 39, 20;           /* shadow colour (rgb) */
+    --grain-op: 1;
+    --paper-img: url(art/paper.webp);
+    --night: brightness(1);
+    --night-glow: brightness(1);
+    --night-sky: brightness(1);
+    --lamp-glow: none;
+    --fiber-op: 1;
+    --cut-shadow: #3b2714;
+    --cut-op: 0.42;
+    --knob: var(--paper);
+    --knob-on: var(--paper);
+    --stamp-blend: multiply;
+    --save: #2f8a57;
+
+    /* Paper lifted 1–2 mm off the page */
+    --lift-1: 0 1px 1px rgba(var(--sh), 0.16), 0 2px 5px -1px rgba(var(--sh), 0.16);
+    /* A sheet resting on the table */
+    --lift-2: 0 1px 1px rgba(var(--sh), 0.14), 0 6px 12px -4px rgba(var(--sh), 0.22), 0 20px 36px -18px rgba(var(--sh), 0.35);
+    /* Held in the hand */
+    --lift-3: 0 2px 2px rgba(var(--sh), 0.10), 0 18px 30px -8px rgba(var(--sh), 0.28), 0 40px 60px -24px rgba(var(--sh), 0.40);
+    --inset: inset 0 1px 2px rgba(var(--sh), 0.22), inset 0 0 0 1px rgba(var(--sh), 0.06);
+
+    --serif: 'Fraunces', Georgia, serif;
+    --sans: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --radius: 14px;
+
+    /* Fine paper grain */
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32  0 0 0 0 .24  0 0 0 0 .15  0 0 0 .36 -.12'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+    /* Long fibres, only on the table */
+    --fibre: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.008 .06' numOctaves='2' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .4  0 0 0 0 .3  0 0 0 0 .18  0 0 0 .22 -.1'/></filter><rect width='100%25' height='100%25' filter='url(%23f)'/></svg>");
 }
 
-* {
-    box-sizing: border-box;
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --table: #171310;
+        --paper: #2a241f;
+        --paper-2: #322b25;
+        --slot: #1d1915;
+        --line: #3c342c;
+        --ink: #f1e8da;
+        --ink-soft: #a89a87;
+        --accent: #f2a541;
+        --on-ink: #1c150e;
+        --sh: 0, 0, 0;
+        --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .92  0 0 0 0 .8  0 0 0 .22 -.08'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+        --fibre: none;
+        --cut-shadow: #000;
+        --cut-op: 0.55;
+        --knob: #6a5d4f;
+        --knob-on: #1c150e;
+        --stamp-blend: normal;
+        --save: #7fd1a0;
+        color-scheme: dark;
+        --paper-img: none;
+        --night: brightness(0.62) saturate(0.8);
+        --night-glow: brightness(0.95) drop-shadow(0 0 10px rgba(255, 214, 140, 0.35));
+        --night-sky: brightness(0.38) saturate(0.6);
+        --lamp-glow: brightness(1.08) drop-shadow(0 0 4px rgba(255, 210, 120, 0.85)) drop-shadow(0 0 16px rgba(255, 190, 90, 0.55));
+        --fiber-op: 0.5;
+    }
 }
+:root[data-theme="dark"] {
+    --table: #171310;
+    --paper: #2a241f;
+    --paper-2: #322b25;
+    --slot: #1d1915;
+    --line: #3c342c;
+    --ink: #f1e8da;
+    --ink-soft: #a89a87;
+    --accent: #f2a541;
+    --on-ink: #1c150e;
+    --sh: 0, 0, 0;
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .92  0 0 0 0 .8  0 0 0 .22 -.08'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+    --fibre: none;
+    --cut-shadow: #000;
+    --cut-op: 0.55;
+    --knob: #6a5d4f;
+    --knob-on: #1c150e;
+    --stamp-blend: normal;
+    --save: #7fd1a0;
+    color-scheme: dark;
+    --paper-img: none;
+    --night: brightness(0.62) saturate(0.8);
+    --night-glow: brightness(0.95) drop-shadow(0 0 10px rgba(255, 214, 140, 0.35));
+    --night-sky: brightness(0.38) saturate(0.6);
+    --fiber-op: 0.5;
+}
+#papercut feDropShadow { flood-color: var(--cut-shadow); flood-opacity: var(--cut-op); }
+
+* { box-sizing: border-box; }
+
+html { background: var(--table); }
+body { background-color: var(--table); }
 
 body {
     margin: 0;
-    padding: 0;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: var(--bg-color);
-    color: var(--primary-text);
     min-height: 100vh;
+    font-family: var(--sans);
+    color: var(--ink);
+    background: var(--grain), var(--fibre), var(--table);
     display: flex;
     flex-direction: column;
     align-items: center;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button { font-family: inherit; color: inherit; }
+button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
 }
 
 #app {
     width: 100%;
-    max-width: 800px;
-    padding: 1rem;
+    max-width: 520px;
+    padding: 1.4rem 1rem 3rem;
 }
 
+/* ---------------------------------------------------------------
+   Header: the word "Spark" cut out of heavy ink paper
+   --------------------------------------------------------------- */
 header {
     text-align: center;
-    margin-bottom: 1rem;
+    margin-bottom: 1.2rem;
 }
-
 header h1 {
-    margin: 0;
-    font-size: 2.6rem;
-    letter-spacing: 0.03em;
-}
-
-.tagline {
-    margin-top: 0.25rem;
-    font-size: 1rem;
-    color: var(--secondary-text);
-}
-
-/* Mode selection */
-/* Mode selection: casual vs round buttons */
-.mode-selection {
-    display: flex;
-    justify-content: center;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-    flex-wrap: wrap;
-}
-
-/* Base styling for mode buttons */
-.mode-btn {
-    background-color: #f0eaff;
-    border: none;
-    color: var(--primary-text);
-    padding: 0.9rem 1.8rem;
-    border-radius: 32px;
-    cursor: pointer;
-    font-size: 1.1rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    transition: background-color 0.2s, transform 0.1s, color 0.2s;
-}
-.mode-btn:hover {
-    background-color: #e7deff;
-}
-.mode-btn.active {
-    background-color: var(--accent-color);
-    color: #ffffff;
-    transform: scale(1.08);
-}
-
-/* Add a subtle spark/star shape behind the mode buttons for a trendy feel */
-.mode-btn {
+    display: inline-block;
     position: relative;
-    overflow: hidden;
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 750;
+    font-variation-settings: 'SOFT' 100, 'opsz' 144;
+    font-size: 3.1rem;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    filter: drop-shadow(0 1px 0 rgba(var(--sh), 0.25)) drop-shadow(0 4px 5px rgba(var(--sh), 0.22));
 }
-.mode-btn::before {
+/* A little cut-paper spark, pinned at an angle */
+header h1::after {
     content: "";
     position: absolute;
-    top: -20%;
-    left: -20%;
-    width: 140%;
-    height: 140%;
-    background-color: var(--accent-color);
-    opacity: 0.05;
-    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-    transition: transform 0.3s ease;
-    pointer-events: none;
+    top: -0.06em;
+    right: -0.48em;
+    width: 0.46em;
+    height: 0.46em;
+    background: var(--accent);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    transform: rotate(12deg);
 }
-.mode-btn:hover::before {
-    transform: rotate(8deg) scale(1.05);
+.tagline {
+    margin: 0.55rem 0 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-variation-settings: 'SOFT' 100;
+    font-size: 1.02rem;
+    color: var(--ink-soft);
 }
 
-/* Category dropdown */
-.category-dropdown {
-    position: relative;
+/* ---------------------------------------------------------------
+   Controls
+   --------------------------------------------------------------- */
+#controls {
     display: flex;
-    justify-content: center;
-    margin-bottom: 0.75rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
 }
 
-.category-toggle {
-    padding: 0.45rem 1rem;
-    border-radius: 20px;
-    border: 1px solid rgba(0,0,0,0.05);
-    background-color: var(--card-bg);
-    color: var(--primary-text);
-    cursor: pointer;
+/* Mode: a slot cut into the page, with a paper tab sitting in it */
+.mode-selection {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--grain), var(--slot);
+    box-shadow: var(--inset);
+}
+.mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
     font-size: 0.9rem;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-    transition: background-color 0.2s;
+    font-weight: 600;
+    padding: 0.62rem 1.15rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
-.category-toggle:hover {
-    background-color: #efe7ff;
+.mode-btn:hover { color: var(--ink); }
+.mode-btn.active {
+    color: var(--ink);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
 }
 
-/* Dropdown menu for categories */
+/* A paper chip for choosing categories */
+.category-dropdown { position: relative; }
+.category-toggle {
+    border: none;
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.58rem 1.1rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.15s;
+}
+.category-toggle:active { transform: translateY(1px); box-shadow: 0 0 1px rgba(var(--sh), 0.3); }
+
+/* The menu is a sheet laid on top */
 .category-menu {
     position: absolute;
-    top: 110%;
+    top: calc(100% + 10px);
     left: 50%;
     transform: translateX(-50%);
     z-index: 100;
-    background-color: #ffffff;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    border-radius: var(--border-radius);
-    padding: 0.5rem;
-    min-width: 250px;
+    min-width: 260px;
     max-width: 90vw;
+    padding: 0.45rem;
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 1px;
+    background: var(--grain), var(--paper);
+    border-radius: var(--radius);
+    box-shadow: var(--lift-3);
+    animation: sheet-in 0.18s ease-out;
 }
-
-/* Category item inside dropdown */
+@keyframes sheet-in {
+    from { opacity: 0; transform: translateX(-50%) translateY(-6px) rotate(-1deg); }
+    to   { opacity: 1; transform: translateX(-50%); }
+}
 .category-item {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: var(--primary-text);
+    gap: 0.65rem;
+    padding: 0.6rem 0.65rem;
+    border-radius: 9px;
+    font-size: 0.95rem;
     cursor: pointer;
-    padding: 0.35rem 0.5rem;
-    border-radius: 8px;
-    transition: background-color 0.2s;
 }
-.category-item:hover {
-    background-color: #f5f2fa;
-}
-
+.category-item:hover { background: rgba(var(--sh), 0.05); }
+.category-item label { flex: 1; cursor: pointer; color: var(--ink); }
 .category-item input[type="checkbox"] {
     appearance: none;
-    width: 18px;
-    height: 18px;
-    border: 1px solid var(--secondary-text);
-    border-radius: 4px;
+    flex-shrink: 0;
+    width: 19px;
+    height: 19px;
+    margin: 0;
+    border-radius: 5px;
+    background: var(--slot);
+    box-shadow: var(--inset);
     position: relative;
     cursor: pointer;
 }
 .category-item input[type="checkbox"]:checked {
-    background-color: var(--accent-color);
-    border-color: var(--accent-color);
+    background: var(--ink);
+    box-shadow: var(--lift-1);
 }
 .category-item input[type="checkbox"]:checked::after {
     content: '';
     position: absolute;
     top: 2px;
-    left: 5px;
+    left: 6px;
     width: 5px;
     height: 10px;
-    border: solid #ffffff;
+    border: solid var(--on-ink);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
 }
-
-/* Highlight selected category items */
-.category-item.selected {
-    background-color: var(--accent-color);
-    color: #ffffff;
-}
-.category-item.selected label {
-    color: #ffffff;
-}
-
-/* Quick/Deck option selection */
-
-/* Round setup */
-#roundSetup {
-    background-color: #f5f2fa;
-    padding: 1rem;
-    border-radius: var(--border-radius);
-    margin-top: 0.5rem;
-}
-
-#roundSetup h2 {
-    margin-top: 0;
-    margin-bottom: 0.5rem;
-}
-
-.players-input {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-}
-
-.players-input input {
-    flex: 1;
-    padding: 0.5rem;
-    border-radius: 8px;
-    border: none;
-    background-color: #ffffff;
-    color: var(--primary-text);
-}
-
-.players-input button {
-    padding: 0.5rem 1rem;
-    border: none;
-    border-radius: 8px;
-    background-color: var(--accent-color);
-    color: #fff;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.players-input button:hover {
-    background-color: #c4b1f7;
-}
-
-.player-list {
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-}
-
-.player-list span {
+/* Category swatch: a tiny paper disc */
+.category-dot {
     display: inline-block;
-    background-color: #efe7ff;
-    color: var(--primary-text);
-    padding: 0.25rem 0.5rem;
-    margin: 0.15rem;
-    border-radius: 12px;
-}
-
-.timer-setup {
-    margin-bottom: 0.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.9rem;
-}
-
-.timer-setup input {
-    width: 80px;
-    padding: 0.4rem;
-    border-radius: 8px;
-    border: none;
-    background-color: #2b2b2b;
-    color: var(--primary-text);
-}
-
-.start-btn {
-    display: inline-block;
-    padding: 0.6rem 1.2rem;
-    margin-top: 0.5rem;
-    border-radius: 20px;
-    border: none;
-    background-color: var(--accent-color);
-    color: #ffffff;
-    font-size: 0.95rem;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.start-btn:hover {
-    background-color: #8679ff;
-}
-
-/* Question area */
-#questionArea {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: 1rem;
-}
-
-#cardContainer {
-    position: relative;
-    width: 100%;
-    max-width: 600px;
-    height: 250px;
-    perspective: 1000px;
-}
-
-.card {
-    width: 100%;
-    height: 100%;
-    border-radius: var(--border-radius);
-    background-color: var(--card-bg);
-    color: var(--primary-text);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.4rem;
-    font-weight: 600;
-    text-align: center;
-    padding: 1.2rem;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    transition: transform 0.3s ease, opacity 0.3s ease;
-    user-select: none;
-}
-
-.card.slide-left {
-    transform: translateX(-100%) rotate(-10deg);
-    opacity: 0;
-}
-
-.card.slide-right {
-    transform: translateX(100%) rotate(10deg);
-    opacity: 0;
-}
-
-/* Action buttons container: three columns (placeholder, arrow, star) */
-.actions {
-    margin-top: 0.5rem;
-    width: 100%;
-    max-width: 600px;
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    align-items: center;
-}
-
-.action-btn {
-    background: none;
-    border: none;
-    color: var(--secondary-text);
-    cursor: pointer;
-    transition: color 0.2s;
-    font-size: 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.arrow-btn {
-    justify-self: center;
-    /* Let the button size adapt to its text rather than fixed dimensions */
-    padding: 0.4rem 1.2rem;
-    border: 1px solid var(--secondary-text);
-    border-radius: 24px;
-    font-size: 0.9rem;
-    line-height: 1;
-    background-color: transparent;
-    color: var(--primary-text);
-}
-/* Hover state for next question button */
-.arrow-btn:hover {
-    border-color: var(--accent-color);
-    color: var(--accent-color);
-}
-
-.star-btn {
-    justify-self: end;
-    font-size: 2.2rem;
-    color: var(--secondary-text);
-    /* Use a subtle accent colour for the favourite icon for a modern, sleek look */
-}
-/* Hover state for star button */
-.star-btn:hover {
-    color: var(--accent-color);
-}
-
-/* Round info panel */
-#roundInfo {
-    margin-top: 0.75rem;
-    text-align: center;
-    width: 100%;
-}
-
-.round-label {
-    font-size: 1.1rem;
-    margin-bottom: 0.3rem;
-}
-
-/* Scoreboard: shows player names and scores in a fun badge style */
-.scoreboard {
-    margin-top: 0.5rem;
-    padding: 0.8rem;
-    background-color: #f5f2fa;
-    border-radius: var(--border-radius);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    justify-content: flex-start;
-}
-
-.scoreboard span {
-    display: inline-block;
-    min-width: 80px;
-    padding: 0.45rem 0.65rem;
-    background-color: #efe7ff;
-    border-radius: 16px;
-    font-size: 1rem;
-    color: var(--primary-text);
-    text-align: center;
-    box-shadow: inset 0 1px 3px rgba(255,255,255,0.6);
-}
-
-/* When scoreboard badges are clickable (Everyone Answers round), give a hint on hover */
-.scoreboard span:hover {
-    background-color: var(--accent-color);
-    color: #ffffff;
-    cursor: pointer;
-}
-
-.score-btn {
-    margin-top: 0.5rem;
-    background-color: var(--action-color);
-    color: #ffffff;
-    border: none;
-    padding: 0.6rem 1rem;
-    border-radius: 20px;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.score-btn:hover {
-    background-color: #d1c0ff;
-}
-
-/* Controls container for Everyone Answers mode */
-.everyone-controls {
-    margin-top: 0.5rem;
-    display: flex;
-    gap: 0.8rem;
-    justify-content: center;
-    /* Ensure the controls are visible when shown */
-    align-items: center;
-}
-
-/* Buttons inside everyone controls inherit the score button style */
-.everyone-controls .score-btn {
-    flex: 1;
-    padding: 0.6rem 1.2rem;
-}
-
-/* Timer controls within round setup */
-.timer-btn {
-    background-color: #ede8f8;
-    color: var(--primary-text);
-    border: none;
+    width: 0.8rem;
+    height: 0.8rem;
     border-radius: 50%;
-    width: 32px;
-    height: 32px;
-    font-size: 1.2rem;
-    line-height: 32px;
-    text-align: center;
-    cursor: pointer;
-    margin: 0 0.3rem;
-    transition: background-color 0.2s;
-}
-.timer-btn:hover {
-    background-color: #e2d9f5;
+    margin-right: 0.55rem;
+    vertical-align: -0.08em;
+    box-shadow: 0 1px 1px rgba(var(--sh), 0.3), 0 1px 3px rgba(var(--sh), 0.2);
 }
 
-#timerValue {
-    display: inline-block;
-    min-width: 24px;
-    text-align: center;
-    font-size: 1.1rem;
-    margin: 0 0.3rem;
-}
-
-/* Favorites section */
-#favoritesSection {
-    margin-top: 1rem;
-    padding-bottom: 2rem;
-}
-
-#favoritesSection h2 {
-    margin-top: 0;
-}
-
-#favoritesSection p {
-    margin-bottom: 0.5rem;
-    color: var(--secondary-text);
-    font-size: 0.85rem;
-}
-
-#favoritesList {
-    list-style: none;
-    padding: 0;
+.mode-description {
     margin: 0;
-    max-height: 200px;
-    overflow-y: auto;
-    transition: max-height 0.3s ease;
+    max-width: 32ch;
+    text-align: center;
+    font-size: 0.92rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
 }
 
-/* Collapsed state for favourites list */
-#favoritesList.collapsed {
-    max-height: 0;
-    overflow: hidden;
-}
+.options-panel { display: flex; justify-content: center; }
 
-/* Favorites header with collapse and clear buttons */
-.favorites-header {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.5rem;
-}
-.favorites-header h2 {
-    margin: 0;
-    flex-grow: 1;
-}
-.fav-toggle {
-    background: none;
-    border: none;
-    color: var(--secondary-text);
-    font-size: 1.2rem;
-    cursor: pointer;
-    line-height: 1;
-    padding: 0.2rem;
-    transition: transform 0.2s;
-}
-.fav-toggle:hover {
-    color: var(--accent-color);
-}
-
-/* Delete button inside each favourite item */
-.delete-fav-btn {
-    background: none;
-    border: none;
-    color: var(--secondary-text);
-    margin-left: auto;
-    cursor: pointer;
-    font-size: 1rem;
-    padding: 0 0.3rem;
-    transition: color 0.2s;
-}
-.delete-fav-btn:hover {
-    color: var(--accent-color);
-}
-
-#favoritesList li {
-    background-color: #ffffff;
-    margin-bottom: 0.4rem;
-    padding: 0.5rem 0.8rem;
-    border-radius: var(--border-radius);
-    font-size: 0.9rem;
-    color: var(--primary-text);
-    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
-    display: flex;
-    align-items: center;
-}
-
-/* Options panel for casual mode and sensitive filter */
-.options-panel {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    justify-content: center;
-    margin-bottom: 0.75rem;
-}
-
-/* Round options inside setup */
-.round-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin-top: 0.5rem;
-    align-items: center;
-}
-
-/* Toggle switch styling */
+/* Toggle: a paper disc sliding in a slot */
 .toggle {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.6rem;
     font-size: 0.9rem;
-    color: var(--primary-text);
+    color: var(--ink-soft);
+    cursor: pointer;
 }
 .toggle input[type="checkbox"] {
     appearance: none;
-    width: 40px;
-    height: 20px;
-    background-color: #ddd;
-    border-radius: 20px;
+    flex-shrink: 0;
     position: relative;
+    width: 40px;
+    height: 24px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--slot);
+    box-shadow: var(--inset);
     cursor: pointer;
-    outline: none;
     transition: background-color 0.2s;
 }
 .toggle input[type="checkbox"]::before {
     content: "";
     position: absolute;
+    top: 3px;
+    left: 3px;
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background-color: #ffffff;
-    left: 1px;
-    top: 1px;
+    background: var(--knob);
+    box-shadow: var(--lift-1);
     transition: transform 0.2s;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
-.toggle input[type="checkbox"]:checked {
-    background-color: var(--accent-color);
-}
-.toggle input[type="checkbox"]:checked::before {
-    transform: translateX(20px);
+.toggle input[type="checkbox"]:checked { background: var(--ink); }
+.toggle input[type="checkbox"]:checked::before { transform: translateX(16px); background: var(--knob-on); }
+
+/* ---------------------------------------------------------------
+   The deck
+   --------------------------------------------------------------- */
+#questionArea {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 1.8rem;
 }
 
-/* Info label used to display mode information */
-.info-label {
-    margin-top: 0.6rem;
-    font-size: 0.95rem;
-    color: var(--secondary-text);
+#cardContainer {
+    position: relative;
+    width: 100%;
+    max-width: 340px;
+    height: min(450px, 58vh);
+    min-height: 330px;
+}
+/* The cards waiting underneath, each a slightly different stock */
+#cardContainer::before,
+#cardContainer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    background: var(--grain), var(--paper-2);
+    box-shadow: var(--lift-2);
+}
+#cardContainer::before { transform: rotate(-3deg) translate(-4px, 7px); }
+#cardContainer::after  { transform: rotate(1.8deg) translate(3px, 3px); background: var(--grain), var(--paper); }
+
+.card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3.2rem 1.5rem 0;
+    border-radius: var(--radius);
+    background: var(--paper-img), var(--grain), var(--paper);
+    background-size: 256px 256px, auto, auto;
+    box-shadow: var(--lift-2);
     text-align: center;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+    transition: transform 0.32s cubic-bezier(.2,.8,.3,1), opacity 0.32s ease, box-shadow 0.25s ease;
+}
+/* Picked up: no lag behind the finger, bigger shadow */
+.card.dragging {
+    transition: box-shadow 0.2s ease;
+    box-shadow: var(--lift-3);
+    cursor: grabbing;
+}
+.card.no-anim { transition: none !important; }
+/* Next card rising off the top of the deck */
+.card.entering {
+    transform: translate(3px, 4px) rotate(1.8deg) scale(0.985);
+    box-shadow: var(--lift-1);
 }
 
-/* Mode description that appears when a mode is selected */
-.mode-description {
-    margin-bottom: 0.75rem;
-    font-size: 1rem;
-    color: var(--secondary-text);
-    text-align: center;
-    max-width: 600px;
-    margin-left: auto;
-    margin-right: auto;
+.card-category {
+    position: absolute;
+    top: 1.15rem;
+    left: 1.25rem;
+    z-index: 2;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
 }
-
-/* Utility classes */
-.hidden {
-    display: none !important;
+.card-category::before {
+    content: "";
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.45rem;
+    border-radius: 50%;
+    background: var(--cat, var(--accent));
+    vertical-align: -0.02em;
+    box-shadow: 0 1px 1px rgba(var(--sh), 0.3);
 }
-
-/* Responsive adjustments for small screens */
-@media (max-width: 600px) {
-    #app {
-        padding: 0.5rem;
-    }
-    .mode-selection {
-        gap: 0.5rem;
-    }
-    .mode-btn {
-        font-size: 0.9rem;
-        padding: 0.7rem 1.4rem;
-    }
-    #categoryContainer {
-        justify-content: flex-start;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        -webkit-overflow-scrolling: touch;
-    }
-    .card {
-        height: 200px;
-        font-size: 1.2rem;
-        padding: 1rem;
-    }
-    .actions {
-        gap: 1.5rem;
-    }
-    #roundSetup, #roundInfo {
-        font-size: 0.9rem;
-    }
-}
-
-.small-btn {
-    padding: 0.4rem 0.8rem;
-    border-radius: 12px;
-    border: none;
-    background-color: var(--accent-color);
-    color: #ffffff;
+/* The printed mark in the opposite corner */
+.card::after {
+    content: "Spark";
+    position: absolute;
+    top: 1.05rem;
+    right: 1.25rem;
+    font-family: var(--serif);
+    font-style: italic;
+    font-variation-settings: 'SOFT' 100;
     font-size: 0.8rem;
-    cursor: pointer;
-    transition: background-color 0.2s;
+    color: var(--ink-soft);
+    opacity: 0.55;
 }
 
-.small-btn:hover {
-    background-color: #8679ff;
+.card-text {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    max-height: 50%;
+    font-family: var(--serif);
+    font-weight: 520;
+    font-variation-settings: 'SOFT' 100, 'opsz' 48;
+    font-size: clamp(1.32rem, 5.5vw, 1.6rem);
+    line-height: 1.24;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+    color: var(--ink);
+}
+
+/* Layered paper-cut scene along the bottom of the card */
+.card-scene {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 50%;
+    pointer-events: none;
+}
+.card-scene img {
+    position: absolute;
+    height: auto;
+    max-width: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+/* Paper motifs stand slightly off the card */
+.scene-motif {
+    filter: drop-shadow(0 1px 1px rgba(var(--sh), 0.25)) drop-shadow(0 5px 7px rgba(var(--sh), 0.22)) var(--night);
+}
+.scene-sky {
+    filter: drop-shadow(0 2px 3px rgba(var(--sh), 0.2)) var(--night-sky);
+}
+.card-scene .glow { --night: var(--night-glow); }
+/* Lit parts (lamp glass) sit exactly over their motif and glow at night */
+.scene-light { filter: var(--lamp-glow); }
+.scene-star {
+    position: absolute;
+    aspect-ratio: 96 / 107;
+    background-color: var(--c);
+    -webkit-mask: url(art/star.webp) center / contain no-repeat;
+    mask: url(art/star.webp) center / contain no-repeat;
+    filter: drop-shadow(0 1px 1px rgba(var(--sh), 0.25));
+}
+
+/* Hill layers: SVG, cut in code. Fibres are multiplied over the colour. */
+.scene-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+.scene-fiber { mix-blend-mode: multiply; opacity: var(--fiber-op); }
+
+/* Rubber stamp that appears while dragging past the threshold */
+.card::before {
+    position: absolute;
+    top: 47%;
+    z-index: 3;
+    padding: 0.25rem 0.7rem;
+    border: 3px solid currentColor;
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: 0.12em;
+    opacity: 0;
+    transition: opacity 0.12s;
+    mix-blend-mode: var(--stamp-blend);
+}
+.card[data-hint="save"]::before {
+    content: "SAVE";
+    left: 1.2rem;
+    color: var(--save);
+    transform: rotate(-14deg);
+    opacity: 0.85;
+}
+.card[data-hint="skip"]::before {
+    content: "SKIP";
+    right: 1.2rem;
+    color: var(--accent);
+    transform: rotate(12deg);
+    opacity: 0.85;
+}
+
+.card.slide-left  { transform: translate(-120%, 30px) rotate(-18deg); opacity: 0; }
+.card.slide-right { transform: translate(120%, 30px) rotate(18deg); opacity: 0; }
+
+/* ---------------------------------------------------------------
+   Buttons under the card
+   --------------------------------------------------------------- */
+.actions {
+    width: 100%;
+    max-width: 340px;
+    margin-top: 1.6rem;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+}
+.action-btn {
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s, box-shadow 0.15s, background-color 0.2s, color 0.2s;
+}
+/* Main button: a heavy ink-black paper tab */
+.arrow-btn {
+    justify-self: center;
+    padding: 0.92rem 1.7rem;
+    border-radius: 999px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--on-ink);
+    background: var(--grain), var(--ink);
+    box-shadow: var(--lift-2);
+}
+.arrow-btn:hover { background: var(--grain), var(--accent); color: #fff; }
+.share-btn {
+    justify-self: start;
+    padding: 0.62rem 1.05rem;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
+}
+.star-btn {
+    justify-self: end;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    color: var(--ink);
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
+}
+.star-btn svg { filter: drop-shadow(0 1px 0 rgba(var(--sh), 0.25)); }
+.star-btn:hover { color: var(--accent); }
+/* Pressing any paper button pushes it into the page */
+.action-btn:active,
+.start-btn:active,
+.score-btn:active,
+.small-btn:active,
+.timer-btn:active {
+    transform: translateY(1px);
+    box-shadow: 0 0 1px rgba(var(--sh), 0.35);
+}
+
+.info-label {
+    margin-top: 0.9rem;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    text-align: center;
+}
+
+/* ---------------------------------------------------------------
+   Shared buttons
+   --------------------------------------------------------------- */
+.start-btn,
+.score-btn,
+.small-btn {
+    border: none;
+    border-radius: 999px;
+    font-weight: 700;
+    color: var(--on-ink);
+    background: var(--grain), var(--ink);
+    box-shadow: var(--lift-1);
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.15s, background-color 0.2s;
+}
+.start-btn { padding: 0.8rem 1.5rem; font-size: 0.95rem; margin-top: 0.7rem; }
+.score-btn { padding: 0.68rem 1.25rem; font-size: 0.9rem; margin-top: 0.6rem; }
+.small-btn { padding: 0.42rem 0.9rem; font-size: 0.8rem; }
+.start-btn:hover, .score-btn:hover, .small-btn:hover { background: var(--grain), var(--accent); color: #fff; }
+
+/* ---------------------------------------------------------------
+   Round Robin setup: a sheet with a folded corner
+   --------------------------------------------------------------- */
+#roundSetup {
+    position: relative;
+    margin-top: 1.6rem;
+    padding: 1.4rem 1.35rem 1.35rem;
+    background: var(--grain), var(--paper);
+    border-radius: var(--radius) 0 var(--radius) var(--radius);
+    box-shadow: var(--lift-2);
+}
+#roundSetup::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 26px;
+    height: 26px;
+    background: linear-gradient(225deg, var(--table) 50%, var(--paper-2) 50%);
+    box-shadow: -2px 2px 3px rgba(var(--sh), 0.18);
+    border-bottom-left-radius: 4px;
+}
+#roundSetup h2 {
+    margin: 0 0 0.3rem;
+    font-family: var(--serif);
+    font-weight: 700;
+    font-variation-settings: 'SOFT' 100;
+    font-size: 1.45rem;
+}
+#roundSetup > p {
+    margin: 0 0 1.1rem;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+.players-input {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+}
+.players-input input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.7rem 0.95rem;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--ink);
+    border: none;
+    border-radius: 11px;
+    background: var(--slot);
+    box-shadow: var(--inset);
+}
+.players-input input::placeholder { color: var(--ink-soft); }
+.players-input .small-btn { padding: 0.62rem 1.15rem; font-size: 0.9rem; }
+
+.player-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+}
+/* Name tags */
+.player-list span {
+    padding: 0.32rem 0.8rem;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: var(--grain), var(--paper-2);
+    box-shadow: var(--lift-1);
+}
+.player-list span:nth-child(odd)  { transform: rotate(-1.2deg); }
+.player-list span:nth-child(even) { transform: rotate(1deg); }
+
+.timer-setup {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+}
+.timer-setup label { margin-right: auto; color: var(--ink-soft); }
+.timer-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.15s;
+}
+#timerValue {
+    min-width: 26px;
+    text-align: center;
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+.round-options { margin: 0.7rem 0 0.4rem; }
+
+/* ---------------------------------------------------------------
+   Round Robin in play
+   --------------------------------------------------------------- */
+/* Whose turn it is and the timer sit ABOVE the card */
+#roundInfo:not(.hidden) { display: contents; }
+#currentPlayer {
+    order: -2;
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 700;
+    font-variation-settings: 'SOFT' 100;
+    font-size: 1.35rem;
+}
+#timerDisplay {
+    order: -1;
+    margin: 0 0 1rem;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+#questionArea:has(#roundInfo:not(.hidden)) #cardContainer {
+    height: min(360px, 46vh);
+    min-height: 300px;
+}
+#roundInfo > #startTimerBtn { margin-top: 1.1rem; }
+.round-label { font-size: 1rem; }
+
+/* Score tokens */
+.scoreboard {
+    width: 100%;
+    max-width: 340px;
+    margin-top: 0.9rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+}
+.scoreboard span {
+    min-width: 72px;
+    padding: 0.5rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
+    text-align: center;
+}
+.scoreboard span:hover { cursor: pointer; box-shadow: var(--lift-2); }
+.everyone-controls {
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    gap: 0.6rem;
+    justify-content: center;
+}
+.everyone-controls .score-btn { flex: 1; }
+
+/* ---------------------------------------------------------------
+   Favorites: saved slips of paper
+   --------------------------------------------------------------- */
+#favoritesSection {
+    margin-top: 2.8rem;
+    padding-top: 1.3rem;
+    border-top: 1px dashed rgba(var(--sh), 0.25);
+}
+.favorites-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.favorites-header h2 {
+    flex-grow: 1;
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 700;
+    font-variation-settings: 'SOFT' 100;
+    font-size: 1.45rem;
+}
+.fav-toggle {
+    border: none;
+    background: none;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    padding: 0.3rem 0.4rem;
+    cursor: pointer;
+}
+#favoritesSection p {
+    margin: 0.3rem 0 0.9rem;
+    font-size: 0.86rem;
+    color: var(--ink-soft);
+}
+#favoritesList {
+    list-style: none;
+    margin: 0;
+    padding: 0.2rem 0.3rem 0.6rem;
+    max-height: 360px;
+    overflow-y: auto;
+    transition: max-height 0.3s ease;
+}
+#favoritesList.collapsed { max-height: 0; overflow: hidden; padding: 0; }
+#favoritesList li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 4px;
+    font-family: var(--serif);
+    font-variation-settings: 'SOFT' 100;
+    font-size: 1rem;
+    line-height: 1.35;
+    background: var(--grain), var(--paper);
+    box-shadow: var(--lift-1);
+}
+#favoritesList li:nth-child(odd)  { transform: rotate(-0.5deg); }
+#favoritesList li:nth-child(even) { transform: rotate(0.45deg); }
+.delete-fav-btn {
+    margin-left: auto;
+    border: none;
+    background: none;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    padding: 0 0.3rem;
+    cursor: pointer;
+}
+.delete-fav-btn:hover { color: var(--accent); }
+
+/* ---------------------------------------------------------------
+   Utilities
+   --------------------------------------------------------------- */
+.hidden { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
 }

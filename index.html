@@ -5,9 +5,36 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Spark – Never run out of things to talk about</title>
+    <meta name="theme-color" content="#f3ede3" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#14110f" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Spark">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- Shared paper-cut filter: slightly rough, hand-cut edges + soft shadow on the layer behind -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <filter id="papercut" x="-15%" y="-40%" width="130%" height="180%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="cut"/>
+                <feDropShadow in="cut" dx="0" dy="-1.6" stdDeviation="2.6" flood-color="#3b2714" flood-opacity="0.42"/>
+            </filter>
+            <!-- Same rough edge, no shadow: used for the paper-fibre overlay on each hill -->
+            <filter id="papercut-edge" x="-15%" y="-40%" width="130%" height="180%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+            <!-- Real paper fibres, tiled across the hills -->
+            <pattern id="paper-fiber" patternUnits="userSpaceOnUse" width="110" height="110">
+                <image href="art/paper-fiber.webp" width="110" height="110"/>
+            </pattern>
+        </defs>
+    </svg>
     <div id="app">
         <!-- Header with title and tagline -->
         <header>
@@ -66,10 +93,10 @@
             </div>
             <!-- Actions for navigating and saving -->
             <div class="actions">
-                <div></div>
+                <button id="shareBtn" title="Share this question" class="action-btn share-btn">Share</button>
                 <!-- The arrow icon has been replaced with a descriptive text button for clarity -->
                 <button id="prevBtn" title="Next question (Swipe left)" class="action-btn arrow-btn">Next Question</button>
-                <button id="saveBtn" title="Save to favorites (Swipe right)" class="action-btn star-btn">☆</button>
+                <button id="saveBtn" title="Save to favorites (Swipe right)" class="action-btn star-btn" aria-label="Save to favorites"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.8 6.2 20.1l1.5-6.4L2.8 9.4l6.5-.6z" fill="currentColor"/></svg></button>
             </div>
             <!-- Informational label for modes like Everyone answers -->
             <div id="infoLabel" class="info-label hidden"></div>
@@ -98,6 +125,8 @@
             <ul id="favoritesList" class="collapsed"></ul>
         </section>
     </div>
+    <script src="questions.js"></script>
+    <script src="scenes.js"></script>
     <script src="script.js"></script>
 </body>
 </html>
