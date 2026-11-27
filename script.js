@@ -422,6 +422,17 @@
         });
     }
 
+    function isSaved(q) {
+        return favorites.some(f => f.question === q);
+    }
+    function updateStar() {
+        const saved = !!currentQuestion && isSaved(currentQuestion);
+        saveBtn.classList.toggle('is-saved', saved);
+        saveBtn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+        saveBtn.setAttribute('aria-label', saved ? 'Remove from favorites' : 'Save to favorites');
+        saveBtn.title = saved ? 'In Favorites. Tap to remove' : 'Save to favorites (Swipe right)';
+    }
+
     function updateBackButton() {
         const back = document.getElementById('backBtn');
         if (back) back.disabled = cardHistory.length === 0;
@@ -495,6 +506,7 @@
     function updateCard(animationClass = null) {
         if (!animationClass) {
             renderCardInto(questionCard, currentCategoryName, currentQuestion);
+            updateStar();
             scheduleShareImage();
             scheduleNextCard();
         } else {
@@ -710,6 +722,7 @@
         }
         createCategoryButtons();
         updateFavoritesVisibility();
+        if (typeof saveBtn !== 'undefined' && saveBtn) updateStar();
     }
 
     function updateFavoritesVisibility() {
@@ -1360,7 +1373,18 @@
             updateCard('slide-left');
         });
         saveBtn.addEventListener('click', () => {
-            // Save then load next question or advance player
+            if (!currentQuestion) return;
+            if (isSaved(currentQuestion)) {
+                // Filled star: take it out of Favorites and stay on this card
+                favorites = favorites.filter(f => f.question !== currentQuestion);
+                persistFavorites();
+                renderFavorites();
+                toast('Removed from Favorites');
+                return;
+            }
+            // Fill the star straight away, then save and move on
+            saveBtn.classList.add('is-saved', 'pop');
+            setTimeout(() => saveBtn.classList.remove('pop'), 350);
             updateCard('slide-right');
         });
         document.getElementById('backBtn').addEventListener('click', goBack);
@@ -1556,7 +1580,7 @@
             // The card follows the finger and tilts like a held piece of paper
             const dx = touchEndX - touchStartX;
             questionCard.style.transform = `translateX(${dx}px) rotate(${dx / 16}deg)`;
-            questionCard.dataset.hint = dx > threshold ? 'save' : dx < -threshold ? 'skip' : '';
+            questionCard.dataset.hint = dx > threshold ? 'save' : '';
         }
         function handleEnd() {
             if (!dragging) return;
