@@ -84,6 +84,8 @@
         <!-- Question display area; hidden until a category and mode are chosen -->
         <main id="questionArea" class="hidden">
             <div id="cardContainer">
+                <!-- The next card, drawn ahead of time and peeking out underneath -->
+                <div id="nextCard" class="card card-under" aria-hidden="true"></div>
                 <div id="questionCard" class="card"></div>
             </div>
             <!-- Actions for navigating and saving -->

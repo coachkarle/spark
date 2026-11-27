@@ -32,6 +32,16 @@
     function store(key, value) {
         try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* not saved */ }
     }
+    function canRemember() {
+        try {
+            localStorage.setItem('sparkProbe', '1');
+            const ok = localStorage.getItem('sparkProbe') === '1';
+            localStorage.removeItem('sparkProbe');
+            return ok;
+        } catch (e) {
+            return false;
+        }
+    }
     function recall(key, fallback) {
         try {
             const v = JSON.parse(localStorage.getItem(key));
@@ -153,7 +163,10 @@
         loadFavorites();
         // Come back to the categories used last time. On a first visit, start
         // with Light & Fun so there's a card to look at straight away.
-        const firstVisit = recall('sparkVisited', false) !== true;
+        // Only offer the tour automatically when this browser can remember
+        // it was shown. Where storage doesn't stick (private tabs, some
+        // previews) it would otherwise appear on every visit.
+        const firstVisit = canRemember() && recall('sparkVisited', false) !== true;
         const saved = recall('sparkCategories', null);
         selectedCategories = (Array.isArray(saved) ? saved : ['Light & Fun'])
             .filter(n => (n === FAV ? favorites.length > 0 : !!categories[n]));
@@ -416,35 +429,79 @@
      *
      * @param {string|null} animationClass Optional CSS class for animation
      */
-    function updateCard(animationClass = null) {
-        // Compute gradient colours from the current category
-        if (currentCategoryName) {
-            // Expose the category colour to CSS; the stylesheet decides how to use it
-            const baseColor = categories[currentCategoryName].color;
-            questionCard.style.setProperty('--cat', baseColor);
-            questionCard.style.setProperty('--cat-light', adjustColour(baseColor, 60));
-            questionCard.style.setProperty('--cat-dark', adjustColour(baseColor, -40));
-        }
-        questionCard.textContent = '';
-        if (currentCategoryName) {
-            const tag = document.createElement('span');
-            tag.className = 'card-category';
-            tag.textContent = currentCategoryName;
-            questionCard.appendChild(tag);
-        }
+    function isDark() {
+        const theme = document.documentElement.dataset.theme;
+        return theme ? theme === 'dark'
+            : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+
+    /**
+     * Draw a card (label, question, paper scene) into an element.
+     * Skips the work if that element already shows exactly this card.
+     */
+    function renderCardInto(el, categoryName, question) {
+        const key = categoryName + '|' + question + '|' + (isDark() ? 'd' : 'l');
+        if (el.dataset.key === key) return;
+        el.dataset.key = key;
+        el.textContent = '';
+        if (!categoryName || !question) return;
+        const baseColor = categories[categoryName].color;
+        el.style.setProperty('--cat', baseColor);
+        const tag = document.createElement('span');
+        tag.className = 'card-category';
+        tag.textContent = categoryName;
+        el.appendChild(tag);
         const text = document.createElement('span');
         text.className = 'card-text';
-        text.textContent = currentQuestion;
-        questionCard.appendChild(text);
-        // Layered paper-cut scene (generated SVG, contains no user text)
-        if (currentCategoryName && window.SparkScene) {
-            const theme = document.documentElement.dataset.theme;
-            const dark = theme ? theme === 'dark'
-                : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-            questionCard.insertAdjacentHTML('beforeend',
-                window.SparkScene.render(currentCategoryName, categories[currentCategoryName].color, currentQuestion, dark));
+        text.textContent = question;
+        el.appendChild(text);
+        // Layered paper-cut scene (generated markup, contains no user text)
+        if (window.SparkScene) {
+            el.insertAdjacentHTML('beforeend',
+                window.SparkScene.render(categoryName, baseColor, question, isDark()));
         }
-        scheduleShareImage();
+    }
+
+    // ---------- The next card, drawn ahead of time ----------
+    // The card peeking out under the top card is the real next question,
+    // already drawn, so a swipe reveals it instantly.
+    const nextCardEl = document.getElementById('nextCard');
+    let nextCardTimer = null;
+    function peekNextEntry() {
+        if (!selectedCategories.length) return null;
+        if (deckIndex >= currentDeck.length) buildDeck();
+        return currentDeck[deckIndex] || null;
+    }
+    function prepareNextCard() {
+        if (!nextCardEl) return;
+        const e = peekNextEntry();
+        if (e) renderCardInto(nextCardEl, categories[e.category] ? e.category : 'Light & Fun', e.question);
+        else renderCardInto(nextCardEl, null, null);
+    }
+    function scheduleNextCard() {
+        clearTimeout(nextCardTimer);
+        // After the incoming card has settled, so it doesn't compete with the animation
+        nextCardTimer = setTimeout(() => {
+            if (window.requestIdleCallback) requestIdleCallback(prepareNextCard, { timeout: 600 });
+            else prepareNextCard();
+        }, 380);
+    }
+
+    function updateCard(animationClass = null) {
+        if (!animationClass) {
+            renderCardInto(questionCard, currentCategoryName, currentQuestion);
+            scheduleShareImage();
+            scheduleNextCard();
+        } else {
+            // Make sure the card underneath is the one that's coming next.
+            // (Everyone Answers keeps the same question after a save.)
+            clearTimeout(nextCardTimer);
+            if (animationClass === 'slide-right' && isRoundMode && roundBoth) {
+                renderCardInto(nextCardEl, currentCategoryName, currentQuestion);
+            } else {
+                prepareNextCard();
+            }
+        }
         // Reset animation classes
         questionCard.classList.remove('slide-left', 'slide-right');
         if (animationClass) {
@@ -724,7 +781,10 @@
     let shareTimer = null;
     function scheduleShareImage() {
         clearTimeout(shareTimer);
-        shareTimer = setTimeout(prepareShareImage, 450);
+        shareTimer = setTimeout(() => {
+            if (window.requestIdleCallback) requestIdleCallback(prepareShareImage, { timeout: 2000 });
+            else prepareShareImage();
+        }, 1500);
     }
     function prepareShareImage() {
         if (!currentQuestion || !window.SparkShareImage) return null;

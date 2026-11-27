@@ -383,7 +383,17 @@ header h1::after {
     box-shadow: var(--lift-2);
 }
 #cardContainer::before { transform: rotate(-3deg) translate(-4px, 7px); }
-#cardContainer::after  { transform: rotate(1.8deg) translate(3px, 3px); background: var(--grain), var(--paper); }
+#cardContainer::after  { display: none; }
+/* The real next card, waiting underneath in the same pose the old paper peek had */
+.card.card-under {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    transform: rotate(1.8deg) translate(3px, 3px);
+    transition: none;
+    pointer-events: none;
+    cursor: default;
+}
 
 .card {
     position: relative;
@@ -415,7 +425,7 @@ header h1::after {
 .card.no-anim { transition: none !important; }
 /* Next card rising off the top of the deck */
 .card.entering {
-    transform: translate(3px, 4px) rotate(1.8deg) scale(0.985);
+    transform: rotate(1.8deg) translate(3px, 3px);
     box-shadow: var(--lift-1);
 }
 

@@ -91,6 +91,9 @@
         ctx.restore();
     }
 
+    // Let the page handle taps between drawing steps
+    const breathe = () => new Promise(r => setTimeout(r, 0));
+
     function roundRect(ctx, x, y, w, h, r) {
         ctx.beginPath();
         ctx.moveTo(x + r, y);
@@ -210,6 +213,7 @@
         const L = window.SparkScene.layout(card.category, card.color, card.question, false);
         let fiber = null;
         try { fiber = await fiberDataUrl(); } catch (e) { /* hills without fibres */ }
+        await breathe();
         for (const it of L.sky) {
             if (it.kind === 'img') await drawSprite(ctx, it.name, it, box, false);
             else await drawStar(ctx, it, box);
@@ -219,6 +223,7 @@
             if (L.motif.light) await drawSprite(ctx, L.motif.light, L.motif, box, false);
         };
         for (let i = 0; i < L.hills.length; i++) {
+            await breathe();
             if (L.motif && L.motif.behind === i) await drawMotif();
             try {
                 // Extra height above the box so the hills' shadow isn't cut off
@@ -232,6 +237,7 @@
         if (L.motif && L.motif.behind >= 4) await drawMotif();
         ctx.restore();
 
+        await breathe();
         // Category label and maker's mark
         const pad = 56;
         ctx.textBaseline = 'alphabetic';
