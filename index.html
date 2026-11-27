@@ -123,6 +123,25 @@
             <button id="clearFavoritesBtn" class="text-btn" title="Remove all favorites">Clear all favorites</button>
         </section>
     </div>
+    <!-- Help: quick tips, with an optional tour -->
+    <div id="helpSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <div class="sheet">
+            <h2 id="helpTitle">Quick tips</h2>
+            <ul class="tips">
+                <li><b>Swipe right to save, left to skip.</b> The curved arrow brings back a card you passed.</li>
+                <li><b>Mix categories.</b> Pick as many as you like from the category menu.</li>
+                <li><b>Plan ahead.</b> Save cards to Favorites, then press Play to use them as a deck later.</li>
+                <li><b>Share</b> sends the card as a picture to text or save.</li>
+                <li><b>Groups:</b> Round Robin takes turns, with a timer and points.</li>
+                <li><b>Make it yours.</b> Write your own questions, or include heavier ones, from the bottom of the category menu.</li>
+                <li><b>No signal?</b> Add Spark to your home screen and it works offline.</li>
+            </ul>
+            <div class="sheet-actions">
+                <button id="helpTourBtn" class="start-btn">Take the 30-second tour</button>
+                <button id="helpCloseBtn" class="text-btn">Close</button>
+            </div>
+        </div>
+    </div>
     <!-- Write your own questions -->
     <div id="myQuestionsSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="myQuestionsTitle">
         <div class="sheet">

@@ -803,7 +803,7 @@
 
     // ---------- Help tour ----------
     const TOUR = [
-        { el: '#categoryToggleBtn', text: 'Pick one or more categories. Each one has its own little paper scene.' },
+        { el: '#categoryToggleBtn', text: 'Pick one or more categories.' },
         { el: '#cardContainer', text: 'Swipe left to skip, swipe right to save. The buttons below do the same.' },
         { el: '.actions', text: 'Went past a good one? The arrow brings it back. Share turns the card into a picture you can text or save.' },
         { el: '#roundRobinModeBtn', text: 'With a group? Round Robin takes turns, with a timer and points.' },
@@ -1049,7 +1049,14 @@
         });
         document.getElementById('backBtn').addEventListener('click', goBack);
         document.getElementById('playFavoritesBtn').addEventListener('click', playFavorites);
-        document.getElementById('helpBtn').addEventListener('click', startTour);
+        // "?" opens quick tips; the tour is optional from there
+        const helpSheet = document.getElementById('helpSheet');
+        const closeHelp = () => helpSheet.classList.add('hidden');
+        document.getElementById('helpBtn').addEventListener('click', () => helpSheet.classList.remove('hidden'));
+        document.getElementById('helpCloseBtn').addEventListener('click', closeHelp);
+        document.getElementById('helpTourBtn').addEventListener('click', () => { closeHelp(); startTour(); });
+        helpSheet.addEventListener('click', e => { if (e.target === helpSheet) closeHelp(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
         // Your own questions
         document.getElementById('myQuestionForm').addEventListener('submit', e => {
             e.preventDefault();
