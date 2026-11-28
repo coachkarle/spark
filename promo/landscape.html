@@ -113,7 +113,8 @@ const CARDS = [
 ];
 const NL = 4;                         // the first four are full landscapes
 const LANDS = CARDS.slice(0, NL);
-const D = 3.0, SINK = 0.45;
+const D = 3.5, SINK = 0.45;
+const BUILD = 0.85;                   // build-up plays at 85% speed so it feels calmer
 const DEAL = NL * D;                  // last landscape folds into a card, the rest are dealt out
 const FIN = DEAL + 5.6;               // closing fan + Spark
 const TOTAL = FIN + 4.5;
@@ -520,14 +521,14 @@ const rowRot = j => [-2, 1.5, -1, 2, -1.5, 1][j];
 const WIN = V ? { cx: 540, w: 1080, h: 1080 * 1100 / 860, cy: 1920 - 1080 * 1100 / 860 / 2 } : { cx: 1000, w: 1080 * 860 / 1100, h: 1080, cy: 540 };           // portrait window cut from the last landscape
 
 const blurb = el('div', '', stage, { position: 'absolute', left: '0', right: '0', top: V ? '330px' : '200px', display: 'flex', justifyContent: 'center', textAlign: 'center' });
-blurb.innerHTML = `<p style="margin:0;max-width:${V ? 940 : 1400}px;font:500 ${V ? 64 : 62}px/1.22 Fraunces, serif;letter-spacing:-0.012em;color:#221c15;text-wrap:balance;font-variation-settings:'opsz' 72">500+ hand-written questions in 9 decks.<br>For dinners, road trips and everything in between.</p>`;
+blurb.innerHTML = `<p style="margin:0;max-width:${V ? 940 : 1400}px;font:500 ${V ? 64 : 62}px/1.22 Fraunces, serif;letter-spacing:-0.012em;color:#221c15;text-wrap:balance;font-variation-settings:'opsz' 72">500+ thoughtful questions in 9 categories.<br>For dinners, road trips and everything in between.</p>`;
 
 const outro = el('div', '', stage, { position: 'absolute', left: '150px', top: '300px', width: '560px' });
 outro.innerHTML = `
   <div class="word o1" style="font-size:150px;letter-spacing:-0.01em">Spark${starSvg(78)}</div>
   <div class="o2" style="margin-top:26px;font:italic 400 52px/1.18 Fraunces, serif;color:#221c15">Never run out of things to talk about.</div>
   <div class="o3 site" style="margin-top:44px;font-size:38px">coachkarle.github.io/spark</div>
-  <div class="o4" style="margin-top:20px;font:600 24px/1 'Hanken Grotesk',sans-serif;letter-spacing:.14em;color:#6e6353;text-transform:uppercase">Free · No sign-up · Works offline</div>`;
+  <div class="o4" style="margin-top:20px;font:600 24px/1 'Hanken Grotesk',sans-serif;letter-spacing:.14em;color:#6e6353;text-transform:uppercase">Free · No sign-up</div>`;
 const [o1, o2, o3, o4] = ['.o1', '.o2', '.o3', '.o4'].map(s => outro.querySelector(s));
 if (V) {   // vertical: logo + tagline above the fan, address below it
   outro.style.cssText = 'position:absolute;left:0;right:0;top:330px;text-align:center';
@@ -553,7 +554,7 @@ function setTime(T) {
     const sinkStart = i < n - 1 ? next - SINK : Infinity;
     const vis = T >= start - 0.01 && T < next + 0.01 || (i === n - 1 && T >= start);
     s.scn.style.display = vis ? 'block' : 'none';
-    if (vis) buildLand(s, T - start, T - sinkStart);
+    if (vis) buildLand(s, (T - start) * BUILD, T - sinkStart);
     skies[i].style.opacity = i === 0 ? 1 : outCubic(prog(T, start - SINK, SINK));
     skies[i].style.display = T >= start - SINK && (i === n - 1 || T < next + 0.5) ? 'block' : 'none';
   });
