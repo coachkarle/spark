@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<base href="../">
+<title>Spark Landscape Promo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..800,0..100;1,9..144,400..800,0..100&family=Hanken+Grotesk:wght@400;500;600;700&display=block">
+<style>
+  :root { --sh: 59, 39, 20; }
+  html, body { margin: 0; background: #e9dfcd; overflow: hidden; }
+  #stage { position: relative; overflow: hidden; background: #e9dfcd; }
+  #world { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: hidden; }
+  .sky { position: absolute; inset: 0; background: #fbf6ec url(art/paper.webp) repeat; }
+  .sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(251,246,236,0) 0%, var(--tint) 70%); }
+  .scn { position: absolute; inset: 0; }
+  .scn img, .scn .star { position: absolute; }
+  .hill { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .fiber { mix-blend-mode: multiply; }
+  .lm { position: absolute; }
+  .lm img { position: relative; display: block; width: 100%; }
+  .lm img.base { filter: drop-shadow(0 2px 2px rgba(var(--sh), .25)) drop-shadow(0 12px 16px rgba(var(--sh), .22)); }
+  .lm img.light { position: absolute; left: 0; top: 0; }
+  .cloud { filter: drop-shadow(0 4px 6px rgba(var(--sh), .18)); }
+  .star {
+    aspect-ratio: 96 / 107; background-color: var(--c);
+    -webkit-mask: url(art/star.webp) center / contain no-repeat; mask: url(art/star.webp) center / contain no-repeat;
+    filter: drop-shadow(0 2px 2px rgba(var(--sh), .25));
+  }
+  .hl { position: absolute; left: 0; right: 0; top: 96px; display: flex; justify-content: center; align-items: center;
+    font: 700 28px/1 'Hanken Grotesk', sans-serif; letter-spacing: .14em; color: #6e6353; text-transform: uppercase; }
+  .hl i { width: 18px; height: 18px; border-radius: 50%; margin-right: 14px; display: inline-block; }
+  .hq { position: absolute; left: 0; right: 0; top: 150px; display: flex; justify-content: center; text-align: center; }
+  .hq p { margin: 0; max-width: var(--hqmax, 1380px); font: 500 var(--hqsize, 74px)/1.2 Fraunces, serif; letter-spacing: -0.012em; color: #221c15;
+    text-wrap: balance; font-variation-settings: 'opsz' 72; }
+  .hq span { display: inline-block; }
+
+  /* cards (for the closing fan) */
+  .card { position: absolute; border-radius: var(--r); overflow: hidden;
+    background: #fbf6ec url(art/paper.webp) repeat; box-shadow: 0 22px 50px rgba(var(--sh), .32); }
+  .label { position: absolute; display: flex; align-items: center; font: 700 var(--labelSize)/1 'Hanken Grotesk', sans-serif;
+    letter-spacing: .115em; color: #6e6353; text-transform: uppercase; }
+  .label i { display: inline-block; width: var(--dot); height: var(--dot); border-radius: 50%; margin-right: calc(var(--dot) * 0.7); }
+  .mark { position: absolute; font: italic 400 var(--markSize)/1 Fraunces, serif; color: #6e6353; opacity: .6; }
+  .q { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .q p { margin: 0; max-width: var(--qmax); font: 500 var(--qSize)/1.24 Fraunces, serif; letter-spacing: -0.012em; color: #221c15;
+    text-wrap: balance; font-variation-settings: 'opsz' 72; }
+  .q span { display: inline-block; }
+  .scene { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; }
+  .scene img { position: absolute; height: auto; max-width: none; }
+  .layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .motif { position: absolute; }
+  .motif img { position: relative; display: block; width: 100%; }
+  .motif img.base { filter: drop-shadow(0 1px 1px rgba(var(--sh), .25)) drop-shadow(0 5px 7px rgba(var(--sh), .22)); }
+  .motif img.light { position: absolute; left: 0; top: 0; }
+  .scene .sky { filter: drop-shadow(0 2px 3px rgba(var(--sh), .2)); background: none; inset: auto; }
+  .scene .sky::after { display: none; }
+  .scene .star { position: absolute; }
+  .word { font: 700 var(--footSize)/1 Fraunces, serif; color: #221c15; display: flex; align-items: flex-start; }
+  .word svg { margin-left: .14em; margin-top: -.18em; }
+  .site { font: 600 var(--siteSize)/1 'Hanken Grotesk', sans-serif; color: #6e6353; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- card-scale filters (same as the app) -->
+    <filter id="papercut" x="-15%" y="-40%" width="130%" height="180%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="cut"/>
+      <feDropShadow in="cut" dx="0" dy="-1.6" stdDeviation="2.6" flood-color="#3b2714" flood-opacity="0.42"/>
+    </filter>
+    <filter id="papercut-edge" x="-15%" y="-40%" width="130%" height="180%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper-fiber" patternUnits="userSpaceOnUse" width="110" height="110">
+      <image href="art/paper-fiber.webp" width="110" height="110"/>
+    </pattern>
+    <!-- landscape-scale versions (viewBox in pixels) -->
+    <filter id="pcL" x="-5%" y="-30%" width="110%" height="160%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G" result="cut"/>
+      <feDropShadow in="cut" dx="0" dy="-5" stdDeviation="8" flood-color="#3b2714" flood-opacity="0.40"/>
+    </filter>
+    <filter id="peL" x="-5%" y="-30%" width="110%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="pfL" patternUnits="userSpaceOnUse" width="330" height="330">
+      <image href="art/paper-fiber.webp" width="330" height="330"/>
+    </pattern>
+  </defs>
+</svg>
+<div id="stage"><div id="world"></div></div>
+<script src="questions.js"></script>
+<script src="scenes.js"></script>
+<script>
+const V = new URLSearchParams(location.search).get('fmt') === '916';   // vertical 9:16
+const SW = V ? 1080 : 1920, SH = V ? 1920 : 1080;
+document.getElementById('stage').style.cssText += `width:${SW}px;height:${SH}px`;
+const C = { x: SW / 2 - 430, y: SH / 2 - 550, w: 860, h: 1100 }, K = 1;
+const XS = SW / 1920;                       // landscape x positions were laid out for 1920 wide     // card geometry (centred), used by the fan
+const CARDS = [
+  ['Light & Fun',       "What's your ideal lazy Sunday, start to finish?"],
+  ['Road Trip',         "What's your ultimate road trip snack?"],
+  ['Connection',        "Who's someone you've lost touch with that you think about sometimes?"],
+  ['Deep & Meaningful', "What's something you're still figuring out?"],
+  ['Silly & Random',    "If you could make one animal the size of a cat, which one?"],
+  ['Nostalgia',         "What's a cartoon theme song you can still sing?"],
+  ['Family Time',       "What's one word you'd use to describe our family?"],
+  ['Future',            "What's a problem in the world you hope gets solved in your lifetime?"],
+  ['Holiday Dinner',    "If you could spend the holidays anywhere in the world, where?"],
+];
+const NL = 4;                         // the first four are full landscapes
+const LANDS = CARDS.slice(0, NL);
+const D = 3.0, SINK = 0.45;
+const DEAL = NL * D;                  // last landscape folds into a card, the rest are dealt out
+const FIN = DEAL + 5.6;               // closing fan + Spark
+const TOTAL = FIN + 4.5;
+window.TOTAL = TOTAL;
+
+const stage = document.getElementById('stage');
+const world = document.getElementById('world');
+const rs = document.documentElement.style;
+rs.setProperty('--r', '40px'); rs.setProperty('--labelSize', '26px'); rs.setProperty('--dot', '18px');
+rs.setProperty('--markSize', '30px'); rs.setProperty('--qSize', '66px'); rs.setProperty('--qmax', '710px');
+rs.setProperty('--footSize', '40px'); rs.setProperty('--siteSize', '28px');
+
+const el = (tag, cls, parent, style) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (style) for (const [k, v] of Object.entries(style)) { if (k.startsWith('--')) e.style.setProperty(k, v); else e.style[k] = v; }
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const px = v => v + 'px';
+const pct = v => v.toFixed(2) + '%';
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, a, d) => clamp((t - a) / d);
+const outCubic = x => 1 - Math.pow(1 - x, 3);
+const inCubic = x => x * x * x;
+const inOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const outBack = (x, s = 1.70158) => x === 0 ? 0 : 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+const lerp = (a, b, x) => a + (b - a) * x;
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mix(a, b, t) { const A = hexToRgb(a), B = hexToRgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
+const rng = SparkScene._debug.rng;
+const starSvg = s => `<svg width="${s}" height="${s}" viewBox="-12 -12 24 24"><path fill="#d2452a" d="M0,-11 L3.1,-3.1 L11,0 L3.1,3.1 L0,11 L-3.1,3.1 L-11,0 L-3.1,-3.1Z"/></svg>`;
+
+// ---------------- wide landscapes ----------------
+const CREST = V ? [880, 720, 550, 370, 190] : [510, 420, 320, 215, 110];   // px from the bottom, back to front
+const AMP = V ? [60, 52, 42, 32, 22] : [48, 42, 34, 26, 18];
+const YS = CREST[0] / 510;                  // sky heights scale with the hills
+function hillP(r, k) {
+  return { base: SH - CREST[k], amp: AMP[k], f1: 0.9 + r() * 1.2, f2: 2.2 + r() * 1.8, p1: r() * 6.28, p2: r() * 6.28 };
+}
+const hY = (h, x) => { const u = x / SW; return h.base + Math.sin(u * Math.PI * h.f1 + h.p1) * h.amp + Math.sin(u * Math.PI * h.f2 + h.p2) * h.amp * 0.35; };
+function hPath(h) {
+  const pts = [];
+  for (let x = -240; x <= SW + 240; x += 60) pts.push([x, hY(h, x)]);
+  let d = `M${pts[0][0]},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i - 1] || pts[i], b = pts[i], c = pts[i + 1], e = pts[i + 2] || c;
+    d += ` C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)},${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)},${(c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0]},${c[1].toFixed(1)}`;
+  }
+  return d + ` L${SW + 240},${SH + 200} L-240,${SH + 200} Z`;
+}
+const ground = (h, cx, w) => { let top = 0; for (let i = 0; i <= 8; i++) top = Math.max(top, SH - hY(h, cx - w / 2 + w * (0.15 + 0.7 * i / 8))); return top; };
+
+//            img, centre x, width, sits behind hill #, how
+const LAND = {
+  'Light & Fun':       { sky: 'clouds', m: [{ img: 'sun', x: 1360, w: 330, behind: 0, sit: 'rise' }] },
+  'Silly & Random':    { sky: 'clouds', m: [{ img: 'balloon', x: 450, w: 150, behind: 0, sit: 'float', bottom: 470 },
+                                            { img: 'balloon', x: 1520, w: 74, behind: 0, sit: 'float', bottom: 590, delay: 0.25 }] },
+  'Road Trip':         { sky: 'clouds', m: [{ img: 'road', x: 1150, w: 560, behind: 5, sit: 'front', bottom: -30 }] },
+  'Nostalgia':         { sky: 'clouds', m: [{ img: 'tree', x: 1320, w: 300, behind: 2, sit: 'ground', sink: 0.08 },
+                                            { img: 'tree', x: 560, w: 150, behind: 1, sit: 'ground', sink: 0.08, delay: 0.15 }] },
+  'Family Time':       { sky: 'clouds', m: [{ img: 'house', x: 760, w: 260, behind: 2, sit: 'ground', sink: 0.08 }] },
+  'Connection':        { sky: 'clouds', m: [{ img: 'bench', x: 780, w: 300, behind: 2, sit: 'ground', sink: 0.06, light: 'bench-glow' }] },
+  'Future':            { sky: 'stars',  m: [{ img: 'planet', x: 1400, w: 330, behind: 0, sit: 'rise' }] },
+  'Holiday Dinner':    { sky: 'stars',  m: [{ img: 'pines', x: 600, w: 380, behind: 3, sit: 'ground', sink: 0.10 },
+                                            { img: 'pines', x: 1460, w: 210, behind: 1, sit: 'ground', sink: 0.10, delay: 0.15 }] },
+  'Deep & Meaningful': { sky: 'stars',  m: [{ img: 'moon', x: 1180, w: 170, behind: 0, sit: 'float', bottom: 560 }] },
+};
+const ART = { sun: 425/420, balloon: 452/320, road: 536/520, tree: 506/420, house: 381/420, bench: 463/440, planet: 318/460, pines: 517/560, moon: 389/320 };
+
+const skies = [], scenes = [];
+LANDS.forEach(([cat, q], i) => {
+  const base = SPARK_QUESTIONS[cat].color;
+  const sky = el('div', 'sky', world); sky.style.setProperty('--tint', mix(base, '#fbf6ec', 0.8));
+  skies.push(sky);
+});
+LANDS.forEach(([cat, q], i) => {
+  const base = SPARK_QUESTIONS[cat].color;
+  const r = rng(1000 + i * 7919);
+  const cfg0 = LAND[cat];
+  const cfg = { sky: cfg0.sky, m: cfg0.m.map(m => V ? { ...m, x: m.x * XS, w: m.w * 0.8, bottom: m.bottom == null ? m.bottom : m.bottom * YS } : m) };
+  const SX = x => V ? x * XS : x;                         // sky x
+  const SB = (b, lo, k) => V ? lo + (b - (k ? 600 : 560)) * (k ? 1.5 : 1.2) : b;   // sky height
+  const SWD = w => V ? w * 0.75 : w;
+  const scn = el('div', 'scn', world);
+  const cols = [mix(base, '#fbf6ec', 0.78), mix(base, '#fbf6ec', 0.58), mix(base, '#fbf6ec', 0.32), base, mix(base, '#1f1b16', 0.22)];
+  const hp = cols.map((_, k) => hillP(r, k));
+
+  // sky items: clouds or stars, kept clear of the question and the motifs
+  const skyItems = [];
+  const busy = cfg.m.map(m => [m.x - m.w / 2 - 60, m.x + m.w / 2 + 60]);
+  const free = x => !busy.some(([a, b]) => x > a && x < b);
+  if (cfg.sky === 'clouds') {
+    const spots = [[180, 600, 230], [1720, 620, 200], [980, 640, 150], [620, 700, 120], [1500, 700, 130]];
+    spots.forEach(([x, b, w], k) => {
+      if (!free(SX(x)) || skyItems.length >= 3) return;
+      x = SX(x); b = SB(b, 1000, 1); w = SWD(w);
+      const im = el('img', 'cloud', scn, { left: px(x - w / 2 + (r() - .5) * 80 * (V ? .5 : 1)), bottom: px(b + (r() - .5) * 30), width: px(w) });
+      im.src = `art/${k % 2 ? 'cloud-2' : 'cloud-1'}.webp`;
+      skyItems.push({ e: im, kind: 'cloud' });
+    });
+  } else {
+    const sc = mix(base, '#ffffff', 0.15);
+    const spots = [[150, 760], [300, 600], [1760, 740], [1820, 560], [560, 630], [880, 600], [1050, 650], [1560, 610], [200, 560], [1290, 640]];
+    spots.forEach(([x, b]) => {
+      x = SX(x) + (r() - .5) * 60 * (V ? .5 : 1); b = SB(b, 950, 0);
+      if (!free(x)) return;
+      const w = 22 + r() * 22;
+      skyItems.push({ e: el('span', 'star', scn, { left: px(x), bottom: px(b + (r() - .5) * 40), width: px(w), '--c': sc }), kind: 'star' });
+    });
+  }
+
+  // motifs, seated on their hill
+  const motifs = [];
+  const makeMotif = m => {
+    const h = m.w * ART[m.img];
+    let bottom;
+    const front = hp[Math.min(m.behind, 4)];
+    if (m.sit === 'ground') bottom = ground(front, m.x, m.w) - m.sink * h;
+    else if (m.sit === 'rise') bottom = ground(front, m.x, m.w) - 0.36 * h;
+    else if (m.sit === 'float') bottom = Math.max(m.bottom, ground(front, m.x, m.w) + 20);
+    else bottom = m.bottom;
+    const wrap = el('div', 'lm', scn, { left: px(m.x - m.w / 2), bottom: px(bottom), width: px(m.w) });
+    const img = el('img', 'base', wrap); img.src = `art/${m.img}.webp`;
+    let light = null;
+    if (m.light) { light = el('img', 'light', wrap); light.src = `art/${m.light}.webp`; }
+    motifs.push({ e: wrap, img, light, name: m.img, delay: m.delay || 0, layer: Math.min(m.behind, 4) });
+  };
+  const hills = [];
+  cols.forEach((col, k) => {
+    cfg.m.filter(m => m.behind === k).forEach(makeMotif);
+    const d = hPath(hp[k]);
+    const holder = el('div', '', scn, { position: 'absolute', inset: 0 });
+    holder.innerHTML = `<svg class="hill" viewBox="0 0 ${SW} ${SH}"><path d="${d}" fill="${col}" filter="url(#pcL)"/>` +
+      `<path d="${d}" fill="url(#pfL)" filter="url(#peL)" class="fiber"/></svg>`;
+    hills.push(holder);
+  });
+  cfg.m.filter(m => m.behind >= 5).forEach(makeMotif);
+
+  const label = el('div', 'hl', scn); label.innerHTML = `<i style="background:${base}"></i>${cat}`;
+  const qb = el('div', 'hq', scn); const p = el('p', '', qb);
+  const ws = q.split(' ');
+  const words = ws.map((w, k) => { const s = el('span', '', p); s.textContent = w; if (k < ws.length - 1) p.appendChild(document.createTextNode(' ')); return s; });
+  scenes.push({ scn, hills, motifs, skyItems, label, words });
+});
+
+// corner marks during the landscapes
+if (V) {
+  rs.setProperty('--hqmax', '940px'); rs.setProperty('--hqsize', '76px');
+  document.querySelectorAll('.hl').forEach(e => e.style.top = '250px');
+  document.querySelectorAll('.hq').forEach(e => e.style.top = '310px');
+}
+const cornerL = el('div', '', stage, { position: 'absolute', left: V ? '60px' : '64px', top: V ? '120px' : '50px' });
+cornerL.innerHTML = `<div class="word">Spark${starSvg(26)}</div>`;
+const cornerR = el('div', 'site', stage, { position: 'absolute', right: V ? '60px' : '64px', top: V ? '132px' : '62px' });
+cornerR.textContent = 'coachkarle.github.io/spark';
+
+function buildLand(s, t, sinkT) {
+  // t: time since this scene started; sinkT: time since it started sinking (<0 = not yet)
+  const sink = k => inCubic(prog(sinkT, (4 - k) * 0.05, SINK - 0.2)) * (CREST[k] + 220);
+  const lp = outCubic(prog(t, 0.08, 0.35)) * (1 - prog(sinkT, 0, 0.2));
+  s.label.style.opacity = lp;
+  s.hills.forEach((h, k) => {
+    const p = prog(t, 0.02 + k * 0.08, 0.6);
+    const y = (1 - outBack(p, 1.25)) * (CREST[k] + 200) + sink(k);
+    const drift = -t * (4 + k * 5);                                   // gentle parallax
+    h.style.transform = `translate(${drift.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    h.style.visibility = p > 0 ? 'visible' : 'hidden';
+  });
+  s.motifs.forEach(m => {
+    const a = 0.45 + m.delay, p = prog(t, a, 0.6), idle = Math.max(0, t - a);
+    const st = m.e.style;
+    st.visibility = p > 0 ? 'visible' : 'hidden';
+    st.transformOrigin = '50% 100%';
+    st.clipPath = 'none';
+    st.opacity = 1;
+    const follow = `translate(${(-t * (4 + m.layer * 5)).toFixed(1)}px, ${sink(m.layer).toFixed(1)}px) `;
+    let tr = '';
+    switch (m.name) {
+      case 'sun': tr = `translateY(${(1 - outCubic(p)) * 75}%)`; m.img.style.transform = `rotate(${idle * 12}deg)`; break;
+      case 'balloon': {
+        const e = outCubic(prog(t, 0.3 + m.delay, 1.0));
+        tr = `translateY(${(1 - e) * 300 + Math.sin(idle * 2.2 + m.delay * 9) * 4}%) rotate(${Math.sin(idle * 1.7 + m.delay * 5) * 3}deg)`;
+        st.visibility = e > 0 ? 'visible' : 'hidden';
+        break;
+      }
+      case 'road': {
+        const e = inOut(prog(t, 0.4, 0.8));
+        st.clipPath = `inset(${(1 - e) * 100}% -10% -10% -10%)`;
+        st.visibility = e > 0 ? 'visible' : 'hidden';
+        break;
+      }
+      case 'tree': tr = `scale(${Math.max(0, outBack(p, 2.2))})`; break;
+      case 'moon': {
+        st.transformOrigin = '50% 50%';
+        const e = outBack(p, 1.6);
+        tr = `rotate(${(1 - e) * -70 + Math.sin(idle * 1.6) * 4}deg) scale(${lerp(0.3, 1, clamp(e, 0, 1.2))})`;
+        st.opacity = clamp(p * 3);
+        break;
+      }
+      case 'planet': {
+        st.transformOrigin = '50% 50%';
+        const e = outBack(p, 1.4);
+        tr = `translateY(${(1 - e) * 120 + Math.sin(idle * 2) * 3}%) rotate(${(1 - e) * 25 + Math.sin(idle * 1.4) * 3}deg)`;
+        break;
+      }
+      default: tr = `translateY(${(1 - outBack(p, 2.0)) * 105}%)`;
+    }
+    if (m.layer === 0 && m.name !== 'sun') st.opacity = (+st.opacity) * (1 - prog(sinkT, 0, 0.25)); // floaters fade as the land sinks
+    st.transform = follow + tr;
+    if (m.light) {
+      const lt = t - 1.1;
+      let o = 0;
+      if (lt > 0) o = lt < 0.08 ? 1 : lt < 0.14 ? 0.2 : lt < 0.2 ? 1 : lt < 0.26 ? 0.4 : 1;
+      m.light.style.opacity = o;
+      m.light.style.filter = o > 0.9 ? 'brightness(1.08) drop-shadow(0 0 8px rgba(255,210,120,.9)) drop-shadow(0 0 26px rgba(255,190,90,.6))' : 'none';
+    }
+  });
+  s.skyItems.forEach((it, k) => {
+    const a = 0.6 + k * 0.08, p = prog(t, a, 0.5), idle = Math.max(0, t - a);
+    const fade = 1 - prog(sinkT, 0, 0.25);
+    if (it.kind === 'cloud') {
+      it.e.style.opacity = outCubic(p) * fade;
+      it.e.style.transform = `translateX(${(1 - outCubic(p)) * -60 + idle * 10}px)`;
+    } else {
+      const e = outBack(p, 3);
+      it.e.style.opacity = fade;
+      it.e.style.transform = `scale(${Math.max(0, e) * (1 + Math.sin(idle * 5 + k) * 0.08)}) rotate(${(1 - e) * 90}deg)`;
+    }
+  });
+  const wf = 1 - prog(sinkT, 0, 0.2);
+  s.words.forEach((w, k) => {
+    const p = outCubic(prog(t, 0.3 + k * 0.045, 0.32));
+    w.style.opacity = p * wf;
+    w.style.transform = `translateY(${(1 - p) * 20}px)`;
+  });
+}
+</script>
+<script>
+// ---------------- cards ----------------
+function hillSvg(d, colour, W, H) {
+  return `<svg class="layer" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">` +
+    `<path d="${d}" fill="${colour}" filter="url(#papercut)"/>` +
+    `<path d="${d}" fill="url(#paper-fiber)" filter="url(#papercut-edge)" class="fiber"/></svg>`;
+}
+
+const cards = CARDS.map(([cat, q], i) => {
+  const color = SPARK_QUESTIONS[cat].color;
+  const card = el('div', 'card', stage, { left: px(C.x), top: px(C.y), width: px(C.w), height: px(C.h) });
+  const pad = 56 * K;
+  const label = el('div', 'label', card, { left: px(pad), top: px(pad - 10 * K) });
+  label.innerHTML = `<i style="background:${color}"></i>${cat}`;
+  const mark = el('div', 'mark', card, { right: px(pad), top: px(pad - 12 * K) });
+  mark.textContent = 'Spark';
+  const qb = el('div', 'q', card, { top: px(130 * K), height: px(C.h * 0.5 - 150 * K) });
+  const p = el('p', '', qb);
+  const words = q.split(' ').map((w, k) => {
+    const s = el('span', '', p); s.textContent = w;
+    if (k < q.split(' ').length - 1) p.appendChild(document.createTextNode(' '));
+    return s;
+  });
+
+  const scene = el('div', 'scene', card);
+  const L = SparkScene.layout(cat, color, q, false);
+  const [VW, VH] = L.viewBox;
+  const sky = L.sky.map(it => {
+    if (it.kind === 'img') {
+      const im = el('img', 'sky', scene, { left: pct(it.left), bottom: pct(it.bottom), width: pct(it.w) });
+      im.src = `art/${it.name}.webp`;
+      return { e: im, kind: 'cloud' };
+    }
+    return { e: el('span', 'star', scene, { left: pct(it.left), bottom: pct(it.bottom), width: pct(it.w), '--c': it.colour }), kind: 'star' };
+  });
+  let motif = null;
+  const makeMotif = () => {
+    const m = L.motif;
+    const wrap = el('div', 'motif', scene, { left: pct(m.left), bottom: pct(m.bottom), width: pct(m.w) });
+    const b = el('img', 'base', wrap); b.src = `art/${m.img}.webp`;
+    let light = null;
+    if (m.light) { light = el('img', 'light', wrap); light.src = `art/${m.light}.webp`; }
+    motif = { e: wrap, img: b, light, name: m.img };
+  };
+  const hills = [];
+  L.hills.forEach((h, k) => {
+    if (L.motif && L.motif.behind === k) makeMotif();
+    const holder = el('div', '', scene, { position: 'absolute', inset: 0 });
+    holder.innerHTML = hillSvg(h.d, h.colour, VW, VH);
+    hills.push(holder);
+  });
+  if (L.motif && L.motif.behind >= 4) makeMotif();
+  return { card, label, words, sky, motif, hills, sceneH: C.h * 0.5 };
+});
+
+// ---------------- per-card build ----------------
+function build(c, t) {
+  // label + mark
+  const lp = outCubic(prog(t, 0.08, 0.35));
+  c.label.style.opacity = lp;
+  c.label.style.transform = `translateY(${(1 - lp) * -10}px)`;
+
+  // hills rise from the bottom, back to front, with a little bounce
+  c.hills.forEach((h, k) => {
+    const p = prog(t, 0.02 + k * 0.09, 0.55);
+    const y = (1 - outBack(p, 1.3)) * c.sceneH * (1.05 - k * 0.12);
+    h.style.transform = `translateY(${y.toFixed(1)}px)`;
+    h.style.visibility = p > 0 ? 'visible' : 'hidden';
+  });
+
+  // motif
+  if (c.motif) {
+    const m = c.motif, s = m.e.style;
+    const a = 0.42, p = prog(t, a, 0.6), idle = Math.max(0, t - a);
+    s.visibility = p > 0 ? 'visible' : 'hidden';
+    s.transformOrigin = '50% 100%';
+    s.clipPath = 'none';
+    let tr = '';
+    switch (m.name) {
+      case 'sun': {                       // rises over the hill, rays slowly turn
+        const e = outCubic(p);
+        tr = `translateY(${(1 - e) * 75}%)`;
+        m.img.style.transform = `rotate(${idle * 14}deg)`;
+        break;
+      }
+      case 'balloon': {                   // floats up from below, then bobs
+        const e = outCubic(prog(t, 0.3, 0.9));
+        tr = `translateY(${(1 - e) * 260 + Math.sin(idle * 2.4) * 4}%) rotate(${Math.sin(idle * 1.8) * 3}deg)`;
+        s.visibility = t > 0.3 ? 'visible' : 'hidden';
+        break;
+      }
+      case 'road': {                      // unrolls from the bottom up
+        const e = inOut(prog(t, 0.4, 0.7));
+        s.clipPath = `inset(${(1 - e) * 100}% -10% -10% -10%)`;
+        s.visibility = e > 0 ? 'visible' : 'hidden';
+        break;
+      }
+      case 'tree': {                      // grows out of the hill
+        const e = outBack(p, 2.2);
+        tr = `scale(${Math.max(0, e)})`;
+        break;
+      }
+      case 'moon': {                      // swings in and gently rocks
+        s.transformOrigin = '50% 50%';
+        const e = outBack(p, 1.6);
+        tr = `rotate(${(1 - e) * -70 + Math.sin(idle * 1.6) * 4}deg) scale(${lerp(0.3, 1, clamp(e, 0, 1.2))})`;
+        s.opacity = clamp(p * 3);
+        break;
+      }
+      case 'planet': {                    // drifts up and wobbles
+        s.transformOrigin = '50% 50%';
+        const e = outBack(p, 1.4);
+        tr = `translateY(${(1 - e) * 120 + Math.sin(idle * 2) * 3}%) rotate(${(1 - e) * 25 + Math.sin(idle * 1.4) * 3}deg)`;
+        break;
+      }
+      default: {                          // house, bench, pines: pop up from behind the hill
+        const e = outBack(p, 2.0);
+        tr = `translateY(${(1 - e) * 105}%)`;
+      }
+    }
+    s.transform = tr;
+    if (m.light) {                        // the lamp flickers on
+      const lt = t - 1.05;
+      let o = 0;
+      if (lt > 0) o = lt < 0.08 ? 1 : lt < 0.14 ? 0.2 : lt < 0.2 ? 1 : lt < 0.26 ? 0.4 : 1;
+      m.light.style.opacity = o;
+      m.light.style.filter = o > 0.9 ? 'brightness(1.08) drop-shadow(0 0 6px rgba(255,210,120,.9)) drop-shadow(0 0 18px rgba(255,190,90,.6))' : 'none';
+    }
+  }
+
+  // sky: clouds slide in and drift, stars pop and twinkle
+  c.sky.forEach((it, k) => {
+    const a = 0.65 + k * 0.1, p = prog(t, a, 0.5), idle = Math.max(0, t - a);
+    if (it.kind === 'cloud') {
+      it.e.style.opacity = outCubic(p);
+      it.e.style.transform = `translateX(${(1 - outCubic(p)) * -40 + idle * 6}px)`;
+    } else {
+      const e = outBack(p, 3);
+      it.e.style.transform = `scale(${Math.max(0, e) * (1 + Math.sin(idle * 5 + k) * 0.08)}) rotate(${(1 - e) * 90}deg)`;
+    }
+  });
+
+  // question, word by word
+  c.words.forEach((w, k) => {
+    const p = outCubic(prog(t, 0.3 + k * 0.045, 0.32));
+    w.style.opacity = p;
+    w.style.transform = `translateY(${(1 - p) * 18 * K}px)`;
+  });
+}
+
+
+</script>
+<script>
+// cards (built by cardcode.js) start hidden; they only appear for the closing fan
+cards.forEach(c => { c.card.style.visibility = 'hidden'; });
+
+// closing layout: words on the left, fan of cards on the right
+const FAN = V ? { cx: 540, cy: 1060, R: 1000, step: 4.6, scale: 0.33 } : { cx: 1310, cy: 560, R: 1300, step: 3.6, scale: 0.40 };
+//            Light Road Conn Deep Silly Nost Fam Fut Hol
+const SLOT    = [0,    2,   6,   4,   1,    3,   5,  7,  8];   // place in the closing fan
+const ROWSLOT = [-1,  -1,  -1,   0,   1,    2,   3,  4,  5];   // place in the dealt row
+const ROW = V ? { y: 940, scale: 0.34, gap: 320, rowGap: 410 } : { y: 665, scale: 0.33, gap: 296 };
+const rowX = j => V ? SW / 2 + (j % 3 - 1) * ROW.gap : SW / 2 + (j - 2.5) * ROW.gap;
+const rowY = j => V ? ROW.y + Math.floor(j / 3) * ROW.rowGap : ROW.y;
+const rowRot = j => [-2, 1.5, -1, 2, -1.5, 1][j];
+const WIN = V ? { cx: 540, w: 1080, h: 1080 * 1100 / 860, cy: 1920 - 1080 * 1100 / 860 / 2 } : { cx: 1000, w: 1080 * 860 / 1100, h: 1080, cy: 540 };           // portrait window cut from the last landscape
+
+const blurb = el('div', '', stage, { position: 'absolute', left: '0', right: '0', top: V ? '330px' : '200px', display: 'flex', justifyContent: 'center', textAlign: 'center' });
+blurb.innerHTML = `<p style="margin:0;max-width:${V ? 940 : 1400}px;font:500 ${V ? 64 : 62}px/1.22 Fraunces, serif;letter-spacing:-0.012em;color:#221c15;text-wrap:balance;font-variation-settings:'opsz' 72">500+ hand-written questions in 9 decks.<br>For dinners, road trips and everything in between.</p>`;
+
+const outro = el('div', '', stage, { position: 'absolute', left: '150px', top: '300px', width: '560px' });
+outro.innerHTML = `
+  <div class="word o1" style="font-size:150px;letter-spacing:-0.01em">Spark${starSvg(78)}</div>
+  <div class="o2" style="margin-top:26px;font:italic 400 52px/1.18 Fraunces, serif;color:#221c15">Never run out of things to talk about.</div>
+  <div class="o3 site" style="margin-top:44px;font-size:38px">coachkarle.github.io/spark</div>
+  <div class="o4" style="margin-top:20px;font:600 24px/1 'Hanken Grotesk',sans-serif;letter-spacing:.14em;color:#6e6353;text-transform:uppercase">Free · No sign-up · Works offline</div>`;
+const [o1, o2, o3, o4] = ['.o1', '.o2', '.o3', '.o4'].map(s => outro.querySelector(s));
+if (V) {   // vertical: logo + tagline above the fan, address below it
+  outro.style.cssText = 'position:absolute;left:0;right:0;top:330px;text-align:center';
+  o1.style.justifyContent = 'center';
+  const lower = el('div', '', stage, { position: 'absolute', left: '0', right: '0', top: '1450px', textAlign: 'center' });
+  lower.append(o3, o4);
+}
+
+function slotPos(i) {
+  const slot = SLOT[i];
+  const ang = (slot - 4) * FAN.step, rad = ang * Math.PI / 180;
+  return { x: FAN.cx + FAN.R * Math.sin(rad), y: FAN.cy + FAN.R * (1 - Math.cos(rad)), ang, z: 20 - Math.abs(slot - 4) };
+}
+const place = (c, x, y, rot, sc) =>
+  c.card.style.transform = `translate(${(x - SW / 2).toFixed(1)}px, ${(y - SH / 2).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+
+function setTime(T) {
+  const dl = T - DEAL, fin = T - FIN;
+  const n = scenes.length;
+  // landscapes
+  scenes.forEach((s, i) => {
+    const start = i * D, next = (i + 1) * D;
+    const sinkStart = i < n - 1 ? next - SINK : Infinity;
+    const vis = T >= start - 0.01 && T < next + 0.01 || (i === n - 1 && T >= start);
+    s.scn.style.display = vis ? 'block' : 'none';
+    if (vis) buildLand(s, T - start, T - sinkStart);
+    skies[i].style.opacity = i === 0 ? 1 : outCubic(prog(T, start - SINK, SINK));
+    skies[i].style.display = T >= start - SINK && (i === n - 1 || T < next + 0.5) ? 'block' : 'none';
+  });
+  if (dl < 0) {
+    world.style.transform = 'none'; world.style.clipPath = 'none'; world.style.opacity = 1; world.style.display = 'block';
+  } else {
+    // last landscape folds into the first card of the row
+    const e = inOut(prog(dl, 0, 0.8));
+    const sc = lerp(1, ROW.scale * 1100 / WIN.h, e);
+    const tx = lerp(0, rowX(0) - WIN.cx * sc, e), ty = lerp(0, rowY(0) - WIN.cy * sc, e);
+    world.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
+    const l = lerp(0, WIN.cx - WIN.w / 2, e), rr = lerp(0, SW - (WIN.cx + WIN.w / 2), e);
+    const it = lerp(0, WIN.cy - WIN.h / 2, e), ib = lerp(0, SH - (WIN.cy + WIN.h / 2), e);
+    world.style.clipPath = `inset(${it}px ${rr}px ${ib}px ${l}px round ${lerp(0, 40 * ROW.scale / sc, e)}px)`;
+    world.style.opacity = 1 - prog(dl, 0.82, 0.12);
+    world.style.display = dl > 1 ? 'none' : 'block';
+    const last = scenes[n - 1];
+    const tf = 1 - prog(dl, 0, 0.25);
+    last.words.forEach(w => w.style.opacity = tf); last.label.style.opacity = tf;
+  }
+  cornerL.style.opacity = cornerR.style.opacity = dl < 0 ? 1 : 1 - prog(dl, 0, 0.3);
+
+  // blurb
+  const bi = outCubic(prog(dl, 0.7, 0.6)), bo = 1 - prog(fin, 0, 0.3);
+  blurb.style.opacity = dl < 0 ? 0 : bi * bo;
+  blurb.style.transform = `translateY(${(1 - bi) * 18}px)`;
+
+  cards.forEach((c, i) => {
+    if (dl < 0) { c.card.style.visibility = 'hidden'; return; }
+    const j = ROWSLOT[i];
+    // where it sits in the dealt row (and when it pops up)
+    let rx = 0, ry = 0, rrot = 0, rsc = ROW.scale, op = 1, shown = false, local = 2.4;
+    if (j === 0) {                               // the folded landscape
+      shown = true; rx = rowX(0); ry = rowY(0); rrot = lerp(0, rowRot(0), prog(dl, 0.8, 0.4));
+      op = inOut(prog(dl, 0.72, 0.14));
+    } else if (j > 0) {
+      const pop = 1.0 + (j - 1) * 0.4;
+      const p = prog(dl, pop, 0.5);
+      shown = p > 0;
+      const e = outBack(p, 2.2);
+      rx = rowX(j); ry = rowY(j) + (1 - outCubic(p)) * 90; rrot = rowRot(j) + (1 - outCubic(p)) * (j % 2 ? 10 : -10);
+      rsc = ROW.scale * lerp(0.25, 1, Math.max(0, e));
+      op = clamp(p * 4);
+      local = dl - pop - 0.15;                   // its little scene builds right after it lands
+    }
+    if (fin < 0) {
+      c.card.style.visibility = shown ? 'visible' : 'hidden';
+      if (!shown) return;
+      build(c, local);
+      c.card.style.zIndex = 10 + j;
+      c.card.style.opacity = op;
+      place(c, rx, ry, rrot, rsc);
+      return;
+    }
+    // closing fan: row cards slide over, the landscape cards fly up from below
+    c.card.style.visibility = 'visible';
+    c.card.style.opacity = 1;
+    build(c, 2.4);
+    const s = slotPos(i);
+    const p = inOut(prog(fin, 0.05 + Math.abs(SLOT[i] - 4) * 0.05, 0.85));
+    let fx, fy, frot, fsc;
+    if (j >= 0) { fx = rx; fy = ry; frot = rrot; fsc = ROW.scale; }
+    else { fx = s.x; fy = s.y + 900; frot = (SLOT[i] - 4) * 12; fsc = FAN.scale; }
+    c.card.style.zIndex = p > 0.5 ? s.z : 10 + Math.max(j, 0);
+    place(c, lerp(fx, s.x, p), lerp(fy, s.y, p), lerp(frot, s.ang, p), lerp(fsc, FAN.scale, p));
+  });
+
+  const b = outBack(prog(fin, 1.0, 0.6), 1.6);
+  o1.style.opacity = prog(fin, 1.0, 0.3); o1.style.transform = `scale(${lerp(0.7, 1, Math.max(0, b))})`; o1.style.transformOrigin = V ? '50% 50%' : '0 50%';
+  const t2 = outCubic(prog(fin, 1.3, 0.5)); o2.style.opacity = t2; o2.style.transform = `translateY(${(1 - t2) * 16}px)`;
+  const t3 = outCubic(prog(fin, 1.6, 0.5)); o3.style.opacity = t3; o3.style.transform = `translateY(${(1 - t3) * 16}px)`;
+  o4.style.opacity = 0.75 * outCubic(prog(fin, 2.0, 0.6));
+}
+window.setTime = setTime;
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  setTime(0);
+  return true;
+})();
+</script>
+</body>
+</html>

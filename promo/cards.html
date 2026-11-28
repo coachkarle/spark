@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<base href="../">
+<title>Spark Promo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..800,0..100;1,9..144,400..800,0..100&family=Hanken+Grotesk:wght@400;500;600;700&display=block">
+<style>
+  :root { --sh: 59, 39, 20; }
+  html, body { margin: 0; padding: 0; background: #e9dfcd; overflow: hidden; }
+  #stage { position: relative; overflow: hidden; background: #e9dfcd; }
+  .deck, .card { position: absolute; border-radius: var(--r); }
+  .deck { box-shadow: 0 12px 30px rgba(var(--sh), .22); }
+  .card {
+    overflow: hidden;
+    background: #fbf6ec url(art/paper.webp) repeat;
+    box-shadow: 0 22px 50px rgba(var(--sh), .32);
+    will-change: transform;
+  }
+  .label {
+    position: absolute; display: flex; align-items: center;
+    font: 700 var(--labelSize)/1 'Hanken Grotesk', sans-serif;
+    letter-spacing: .115em; color: #6e6353; text-transform: uppercase;
+  }
+  .label i { display: inline-block; width: var(--dot); height: var(--dot); border-radius: 50%; margin-right: calc(var(--dot) * 0.7); }
+  .mark { position: absolute; font: italic 400 var(--markSize)/1 Fraunces, serif; color: #6e6353; opacity: .6; }
+  .q {
+    position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .q p {
+    margin: 0; max-width: var(--qmax);
+    font: 500 var(--qSize)/1.24 Fraunces, serif; letter-spacing: -0.012em; color: #221c15;
+    text-wrap: balance; font-variation-settings: 'opsz' 72;
+  }
+  .q span { display: inline-block; }
+  .scene { position: absolute; left: 0; right: 0; bottom: 0; height: 50%; }
+  .scene img { position: absolute; height: auto; max-width: none; }
+  .layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .fiber { mix-blend-mode: multiply; }
+  .motif { position: absolute; }
+  .motif img { position: relative; display: block; width: 100%; }
+  .motif img.base { filter: drop-shadow(0 1px 1px rgba(var(--sh), .25)) drop-shadow(0 5px 7px rgba(var(--sh), .22)); }
+  .motif img.light { position: absolute; left: 0; top: 0; }
+  .sky { filter: drop-shadow(0 2px 3px rgba(var(--sh), .2)); }
+  .star {
+    position: absolute; aspect-ratio: 96 / 107; background-color: var(--c);
+    -webkit-mask: url(art/star.webp) center / contain no-repeat; mask: url(art/star.webp) center / contain no-repeat;
+    filter: drop-shadow(0 1px 1px rgba(var(--sh), .25));
+  }
+  .foot, .bigmark, .url { position: absolute; }
+  .word { font: 700 var(--footSize)/1 Fraunces, serif; color: #221c15; display: flex; align-items: flex-start; }
+  .word svg { margin-left: .14em; margin-top: -.18em; }
+  .site { font: 600 var(--siteSize)/1 'Hanken Grotesk', sans-serif; color: #6e6353; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="papercut" x="-15%" y="-40%" width="130%" height="180%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="cut"/>
+      <feDropShadow in="cut" dx="0" dy="-1.6" stdDeviation="2.6" flood-color="#3b2714" flood-opacity="0.42"/>
+    </filter>
+    <filter id="papercut-edge" x="-15%" y="-40%" width="130%" height="180%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="paper-fiber" patternUnits="userSpaceOnUse" width="110" height="110">
+      <image href="art/paper-fiber.webp" width="110" height="110"/>
+    </pattern>
+  </defs>
+</svg>
+<div id="stage"></div>
+<script src="questions.js"></script>
+<script src="scenes.js"></script>
+<script>
+// ---------------- setup ----------------
+const params = new URLSearchParams(location.search);
+const FMT = params.get('fmt') || '916';
+const SW = 1080, SH = FMT === '45' ? 1350 : 1920;
+const G = FMT === '45'
+  ? { card: { x: 110, y: 80, w: 860, h: 1100 }, footY: 1272,
+      fan: { cx: 540, cy: 760, R: 900, scale: 0.29, step: 4.6 }, bigY: 120, tagY: 330, urlY: 1110, smallY: 1180 }
+  : { card: { x: 90, y: 300, w: 900, h: 1150 }, footY: 1545,
+      fan: { cx: 540, cy: 1060, R: 1000, scale: 0.33, step: 4.6 }, bigY: 360, tagY: 580, urlY: 1450, smallY: 1525 };
+const C = G.card, K = C.w / 860;   // K: scale against the share-image card
+
+const CARDS = [
+  ['Light & Fun',       "What's your ideal lazy Sunday, start to finish?"],
+  ['Silly & Random',    "If you could make one animal the size of a cat, which one?"],
+  ['Road Trip',         "What's your ultimate road trip snack?"],
+  ['Nostalgia',         "What's a cartoon theme song you can still sing?"],
+  ['Family Time',       "What's one word you'd use to describe our family?"],
+  ['Connection',        "Who's someone you've lost touch with that you think about sometimes?"],
+  ['Future',            "What's a problem in the world you hope gets solved in your lifetime?"],
+  ['Holiday Dinner',    "If you could spend the holidays anywhere in the world, where?"],
+  ['Deep & Meaningful', "What's something you're still figuring out?"],
+];
+const D = 2.5;          // seconds per card (5 beats at 120 BPM)
+const EXIT = 0.32;      // swipe-off time, overlapping the next card's start
+const OUTRO = CARDS.length * D;
+const TOTAL = OUTRO + 4.0;
+window.TOTAL = TOTAL;
+
+const stage = document.getElementById('stage');
+stage.style.width = SW + 'px'; stage.style.height = SH + 'px';
+const rs = document.documentElement.style;
+rs.setProperty('--r', 40 * K + 'px');
+rs.setProperty('--labelSize', 26 * K + 'px');
+rs.setProperty('--dot', 18 * K + 'px');
+rs.setProperty('--markSize', 30 * K + 'px');
+rs.setProperty('--qSize', 66 * K + 'px');
+rs.setProperty('--qmax', (C.w - 150 * K) + 'px');
+rs.setProperty('--footSize', 40 * K + 'px');
+rs.setProperty('--siteSize', 28 * K + 'px');
+
+const el = (tag, cls, parent, style) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (style) for (const [k, v] of Object.entries(style)) { if (k.startsWith('--')) e.style.setProperty(k, v); else e.style[k] = v; }
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const px = v => v + 'px';
+const pct = v => v.toFixed(2) + '%';
+
+// Deck cards peeking underneath
+const decks = [[-3, -10, 18, '#f3ead9'], [1.8, 8, 8, '#fbf6ec']].map(([deg, dx, dy, fill]) =>
+  el('div', 'deck', stage, { left: px(C.x + dx * K), top: px(C.y + dy * K), width: px(C.w), height: px(C.h),
+    background: fill, transform: `rotate(${deg}deg)` }));
+
+const starSvg = s => `<svg width="${s}" height="${s}" viewBox="-12 -12 24 24"><path fill="#d2452a" d="M0,-11 L3.1,-3.1 L11,0 L3.1,3.1 L0,11 L-3.1,3.1 L-11,0 L-3.1,-3.1Z"/></svg>`;
+
+// Footer wordmark + URL (fades out at outro)
+const foot = el('div', 'foot', stage, { left: px(C.x + 4 * K), right: px(SW - C.x - C.w + 4 * K), top: px(G.footY - 40 * K),
+  display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' });
+foot.innerHTML = `<div class="word">Spark${starSvg(26 * K)}</div><div class="site" style="padding-bottom:${4*K}px">coachkarle.github.io/spark</div>`;
+
+// Outro: big wordmark + url
+const big = el('div', 'bigmark', stage, { left: 0, right: 0, top: px(G.bigY), display: 'flex', justifyContent: 'center' });
+big.innerHTML = `<div class="word" style="font-size:${150}px;letter-spacing:-0.01em">Spark${starSvg(80)}</div>`;
+const tag = el('div', 'url', stage, { left: 0, right: 0, top: px(G.urlY), textAlign: 'center' });
+tag.innerHTML = `<div class="site" style="font-size:44px">coachkarle.github.io/spark</div>`;
+const line = el('div', 'url', stage, { left: 0, right: 0, top: px(G.tagY), textAlign: 'center',
+  font: "italic 400 50px/1.2 Fraunces, serif", color: '#221c15' });
+line.textContent = 'Never run out of things to talk about.';
+const small = el('div', 'url', stage, { left: 0, right: 0, top: px(G.smallY), textAlign: 'center',
+  font: "600 28px/1 'Hanken Grotesk', sans-serif", letterSpacing: '0.14em', color: '#6e6353', textTransform: 'uppercase' });
+small.textContent = 'Free  ·  No sign-up  ·  Works offline';
+
+// ---------------- cards ----------------
+function hillSvg(d, colour, W, H) {
+  return `<svg class="layer" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">` +
+    `<path d="${d}" fill="${colour}" filter="url(#papercut)"/>` +
+    `<path d="${d}" fill="url(#paper-fiber)" filter="url(#papercut-edge)" class="fiber"/></svg>`;
+}
+
+const cards = CARDS.map(([cat, q], i) => {
+  const color = SPARK_QUESTIONS[cat].color;
+  const card = el('div', 'card', stage, { left: px(C.x), top: px(C.y), width: px(C.w), height: px(C.h) });
+  const pad = 56 * K;
+  const label = el('div', 'label', card, { left: px(pad), top: px(pad - 10 * K) });
+  label.innerHTML = `<i style="background:${color}"></i>${cat}`;
+  const mark = el('div', 'mark', card, { right: px(pad), top: px(pad - 12 * K) });
+  mark.textContent = 'Spark';
+  const qb = el('div', 'q', card, { top: px(130 * K), height: px(C.h * 0.5 - 150 * K) });
+  const p = el('p', '', qb);
+  const words = q.split(' ').map((w, k) => {
+    const s = el('span', '', p); s.textContent = w;
+    if (k < q.split(' ').length - 1) p.appendChild(document.createTextNode(' '));
+    return s;
+  });
+
+  const scene = el('div', 'scene', card);
+  const L = SparkScene.layout(cat, color, q, false);
+  const [VW, VH] = L.viewBox;
+  const sky = L.sky.map(it => {
+    if (it.kind === 'img') {
+      const im = el('img', 'sky', scene, { left: pct(it.left), bottom: pct(it.bottom), width: pct(it.w) });
+      im.src = `art/${it.name}.webp`;
+      return { e: im, kind: 'cloud' };
+    }
+    return { e: el('span', 'star', scene, { left: pct(it.left), bottom: pct(it.bottom), width: pct(it.w), '--c': it.colour }), kind: 'star' };
+  });
+  let motif = null;
+  const makeMotif = () => {
+    const m = L.motif;
+    const wrap = el('div', 'motif', scene, { left: pct(m.left), bottom: pct(m.bottom), width: pct(m.w) });
+    const b = el('img', 'base', wrap); b.src = `art/${m.img}.webp`;
+    let light = null;
+    if (m.light) { light = el('img', 'light', wrap); light.src = `art/${m.light}.webp`; }
+    motif = { e: wrap, img: b, light, name: m.img };
+  };
+  const hills = [];
+  L.hills.forEach((h, k) => {
+    if (L.motif && L.motif.behind === k) makeMotif();
+    const holder = el('div', '', scene, { position: 'absolute', inset: 0 });
+    holder.innerHTML = hillSvg(h.d, h.colour, VW, VH);
+    hills.push(holder);
+  });
+  if (L.motif && L.motif.behind >= 4) makeMotif();
+  return { card, label, words, sky, motif, hills, sceneH: C.h * 0.5 };
+});
+
+// ---------------- easing ----------------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, a, d) => clamp((t - a) / d);
+const outCubic = x => 1 - Math.pow(1 - x, 3);
+const inCubic = x => x * x * x;
+const inOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const outBack = (x, s = 1.70158) => x === 0 ? 0 : 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+const lerp = (a, b, x) => a + (b - a) * x;
+
+// ---------------- per-card build ----------------
+function build(c, t) {
+  // label + mark
+  const lp = outCubic(prog(t, 0.08, 0.35));
+  c.label.style.opacity = lp;
+  c.label.style.transform = `translateY(${(1 - lp) * -10}px)`;
+
+  // hills rise from the bottom, back to front, with a little bounce
+  c.hills.forEach((h, k) => {
+    const p = prog(t, 0.02 + k * 0.09, 0.55);
+    const y = (1 - outBack(p, 1.3)) * c.sceneH * (1.05 - k * 0.12);
+    h.style.transform = `translateY(${y.toFixed(1)}px)`;
+    h.style.visibility = p > 0 ? 'visible' : 'hidden';
+  });
+
+  // motif
+  if (c.motif) {
+    const m = c.motif, s = m.e.style;
+    const a = 0.42, p = prog(t, a, 0.6), idle = Math.max(0, t - a);
+    s.visibility = p > 0 ? 'visible' : 'hidden';
+    s.transformOrigin = '50% 100%';
+    s.clipPath = 'none';
+    let tr = '';
+    switch (m.name) {
+      case 'sun': {                       // rises over the hill, rays slowly turn
+        const e = outCubic(p);
+        tr = `translateY(${(1 - e) * 75}%)`;
+        m.img.style.transform = `rotate(${idle * 14}deg)`;
+        break;
+      }
+      case 'balloon': {                   // floats up from below, then bobs
+        const e = outCubic(prog(t, 0.3, 0.9));
+        tr = `translateY(${(1 - e) * 260 + Math.sin(idle * 2.4) * 4}%) rotate(${Math.sin(idle * 1.8) * 3}deg)`;
+        s.visibility = t > 0.3 ? 'visible' : 'hidden';
+        break;
+      }
+      case 'road': {                      // unrolls from the bottom up
+        const e = inOut(prog(t, 0.4, 0.7));
+        s.clipPath = `inset(${(1 - e) * 100}% -10% -10% -10%)`;
+        s.visibility = e > 0 ? 'visible' : 'hidden';
+        break;
+      }
+      case 'tree': {                      // grows out of the hill
+        const e = outBack(p, 2.2);
+        tr = `scale(${Math.max(0, e)})`;
+        break;
+      }
+      case 'moon': {                      // swings in and gently rocks
+        s.transformOrigin = '50% 50%';
+        const e = outBack(p, 1.6);
+        tr = `rotate(${(1 - e) * -70 + Math.sin(idle * 1.6) * 4}deg) scale(${lerp(0.3, 1, clamp(e, 0, 1.2))})`;
+        s.opacity = clamp(p * 3);
+        break;
+      }
+      case 'planet': {                    // drifts up and wobbles
+        s.transformOrigin = '50% 50%';
+        const e = outBack(p, 1.4);
+        tr = `translateY(${(1 - e) * 120 + Math.sin(idle * 2) * 3}%) rotate(${(1 - e) * 25 + Math.sin(idle * 1.4) * 3}deg)`;
+        break;
+      }
+      default: {                          // house, bench, pines: pop up from behind the hill
+        const e = outBack(p, 2.0);
+        tr = `translateY(${(1 - e) * 105}%)`;
+      }
+    }
+    s.transform = tr;
+    if (m.light) {                        // the lamp flickers on
+      const lt = t - 1.05;
+      let o = 0;
+      if (lt > 0) o = lt < 0.08 ? 1 : lt < 0.14 ? 0.2 : lt < 0.2 ? 1 : lt < 0.26 ? 0.4 : 1;
+      m.light.style.opacity = o;
+      m.light.style.filter = o > 0.9 ? 'brightness(1.08) drop-shadow(0 0 6px rgba(255,210,120,.9)) drop-shadow(0 0 18px rgba(255,190,90,.6))' : 'none';
+    }
+  }
+
+  // sky: clouds slide in and drift, stars pop and twinkle
+  c.sky.forEach((it, k) => {
+    const a = 0.65 + k * 0.1, p = prog(t, a, 0.5), idle = Math.max(0, t - a);
+    if (it.kind === 'cloud') {
+      it.e.style.opacity = outCubic(p);
+      it.e.style.transform = `translateX(${(1 - outCubic(p)) * -40 + idle * 6}px)`;
+    } else {
+      const e = outBack(p, 3);
+      it.e.style.transform = `scale(${Math.max(0, e) * (1 + Math.sin(idle * 5 + k) * 0.08)}) rotate(${(1 - e) * 90}deg)`;
+    }
+  });
+
+  // question, word by word
+  c.words.forEach((w, k) => {
+    const p = outCubic(prog(t, 0.3 + k * 0.045, 0.32));
+    w.style.opacity = p;
+    w.style.transform = `translateY(${(1 - p) * 18 * K}px)`;
+  });
+}
+
+// ---------------- timeline ----------------
+function setTime(T) {
+  const out = T - OUTRO;                 // >= 0 during outro
+  const n = cards.length;
+  cards.forEach((c, i) => {
+    const start = i * D;
+    const local = T - start;
+    const visible = T >= start - EXIT - 0.01 || out >= 0;
+    c.card.style.visibility = visible ? 'visible' : 'hidden';
+    build(c, out >= 0 ? Math.max(local, 2.2) : local);
+
+    // exit: swipe off, alternating sides
+    const dir = i % 2 ? 1 : -1;
+    const ex = i < n - 1 ? inCubic(prog(T, (i + 1) * D - EXIT, EXIT)) : 0;
+    let x = dir * 1300 * ex, y = -40 * ex, rot = dir * 16 * ex, sc = 1;
+
+    if (out >= 0) {
+      // fan: every card comes back into a spread
+      const f = G.fan;
+      const ang = (i - (n - 1) / 2) * f.step;
+      const rad = ang * Math.PI / 180;
+      const tx = f.cx + f.R * Math.sin(rad) - (C.x + C.w / 2);
+      const ty = f.cy + f.R * (1 - Math.cos(rad)) - (C.y + C.h / 2);
+      const p = outCubic(prog(out, 0.05 + (i === n - 1 ? 0 : 0.03 * i), 0.85));
+      x = lerp(x, tx, p); y = lerp(y, ty, p); rot = lerp(rot, ang, p); sc = lerp(1, f.scale, p);
+      c.card.style.zIndex = 10 + i;
+    } else {
+      c.card.style.zIndex = 100 - i;
+    }
+    c.card.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+  });
+
+  const o = out >= 0 ? 1 - outCubic(prog(out, 0, 0.35)) : 1;
+  decks.forEach(d => d.style.opacity = o);
+  foot.style.opacity = o;
+  const bp = outBack(prog(out, 0.55, 0.6), 1.6);
+  big.style.opacity = clamp(prog(out, 0.55, 0.3));
+  big.style.transform = `scale(${lerp(0.7, 1, Math.max(0, bp))})`;
+  const up = outCubic(prog(out, 0.9, 0.5));
+  tag.style.opacity = up;
+  tag.style.transform = `translateY(${(1 - up) * 20}px)`;
+  const lp2 = outCubic(prog(out, 0.75, 0.5));
+  line.style.opacity = lp2; line.style.transform = `translateY(${(1 - lp2) * 16}px)`;
+  small.style.opacity = 0.75 * outCubic(prog(out, 1.25, 0.6));
+}
+window.setTime = setTime;
+
+window.ready = (async () => {
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
+  setTime(0);
+  return true;
+})();
+</script>
+</body>
+</html>
