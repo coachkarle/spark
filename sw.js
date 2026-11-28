@@ -1,6 +1,6 @@
 // Spark service worker: caches the app so it works offline.
 // Bump CACHE when you change any file so phones pick up the new version.
-const CACHE = 'spark-v15';
+const CACHE = 'spark-v16';
 const FILES = [
     './',
     './index.html',
@@ -45,8 +45,12 @@ self.addEventListener('activate', (e) => {
 });
 
 // Network first, fall back to cache, so updates show up when online.
+// Only the app's own files and its fonts are cached. Visit counting and
+// feedback go straight to the network and are never stored.
+const CACHE_HOSTS = [self.location.host, 'fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('fetch', (e) => {
     if (e.request.method !== 'GET') return;
+    if (!CACHE_HOSTS.includes(new URL(e.request.url).host)) return;
     e.respondWith(
         fetch(e.request)
             .then((res) => {
