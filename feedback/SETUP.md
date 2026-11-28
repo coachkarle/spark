@@ -23,6 +23,13 @@ To check it's working, open the Web app URL in a browser. It should say
 "Spark feedback collector is running." A "Feedback" tab appears in the sheet
 with the first vote.
 
+## If you set it up before the @OnlyCurrentDoc line was added
+
+Paste the updated `apps-script.gs` over the old code, Save, then
+**Deploy → Manage deployments → pencil icon → Version: New version →
+Deploy**, and approve the (smaller) permission request. The web address
+stays the same.
+
 ## Quarterly review
 
 Download the sheet (**File → Download → Comma-separated values**) and share

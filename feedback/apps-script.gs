@@ -1,4 +1,10 @@
 /**
+ * @OnlyCurrentDoc
+ * (Limits this script to the one spreadsheet it's attached to. Without this
+ * line, Google asks for access to all of your spreadsheets.)
+ */
+
+/**
  * Spark feedback collector (Google Apps Script).
  *
  * Receives anonymous votes from the Spark app and adds one row per event to
