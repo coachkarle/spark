@@ -1363,3 +1363,9 @@ body.present .present-exit {
 body.present .card-rate { top: 3.2cqi; right: 4cqi; }
 body.present .rate-btn { width: 7cqi; height: 7cqi; }
 body.present .rate-btn svg { width: 3.6cqi; height: 3.6cqi; }
+
+/* "All categories" row: a little apart from the rest */
+.category-item.category-all { border-bottom: 1px dashed rgba(var(--sh), 0.25); border-radius: 9px 9px 0 0; margin-bottom: 2px; font-weight: 600; }
+.category-dot.is-all {
+    background: conic-gradient(#f0b23e 0 11%, #e5879f 0 22%, #6e84d2 0 33%, #6fb08a 0 44%, #a65d86 0 55%, #e0814f 0 66%, #cc4f4a 0 77%, #3fa3ad 0 88%, #9f82dc 0);
+}

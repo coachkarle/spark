@@ -23,7 +23,11 @@
     const FAV_COLOUR = '#d2452a';
     // The viewer's own questions, stored on this device
     let customQuestions = [];
+    // The built-in categories ("All categories" means these)
+    const BUILT_IN = Object.keys(categories);
     categories[MYQ] = { color: '#a48a68', questions: customQuestions, sensitive: [] };
+    const ALL = 'All categories';
+    const allSelected = () => BUILT_IN.every(n => selectedCategories.includes(n));
 
     // Cards already shown, so Back can return to them
     let cardHistory = [];
@@ -168,7 +172,7 @@
         // previews) it would otherwise appear on every visit.
         const firstVisit = canRemember() && recall('sparkVisited', false) !== true;
         const saved = recall('sparkCategories', null);
-        selectedCategories = (Array.isArray(saved) ? saved : ['Light & Fun'])
+        selectedCategories = (Array.isArray(saved) ? saved : BUILT_IN.slice())
             .filter(n => (n === FAV ? favorites.length > 0 : !!categories[n]));
         createCategoryButtons();
         updateCategoryLabel();
@@ -200,7 +204,7 @@
         categoryContainer.innerHTML = '';
         // Favorites deck first (only once something is saved), then the
         // categories, then "My Questions" if the viewer wrote any.
-        const names = [];
+        const names = [ALL];
         if (favorites.length > 0) names.push(FAV);
         Object.keys(categories).forEach(n => {
             if (n === MYQ && customQuestions.length === 0) return;
@@ -210,17 +214,19 @@
             const item = document.createElement('div');
             item.classList.add('category-item');
             item.dataset.category = name;
-            item.classList.toggle('selected', selectedCategories.includes(name));
+            const isOn = name === ALL ? allSelected() : selectedCategories.includes(name);
+            item.classList.toggle('selected', isOn);
+            if (name === ALL) item.classList.add('category-all');
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
             checkbox.id = `cat-${name.replace(/\s+/g, '-')}`;
-            checkbox.checked = selectedCategories.includes(name);
-            checkbox.addEventListener('change', () => selectCategory(name));
+            checkbox.checked = isOn;
+            checkbox.addEventListener('change', () => (name === ALL ? selectAll(checkbox.checked) : selectCategory(name)));
             const label = document.createElement('label');
             label.htmlFor = checkbox.id;
             const dot = document.createElement('span');
-            dot.className = 'category-dot' + (name === FAV ? ' is-fav' : '');
-            dot.style.background = name === FAV ? FAV_COLOUR : categories[name].color;
+            dot.className = 'category-dot' + (name === FAV ? ' is-fav' : '') + (name === ALL ? ' is-all' : '');
+            if (name !== ALL) dot.style.background = name === FAV ? FAV_COLOUR : categories[name].color;
             label.appendChild(dot);
             label.appendChild(document.createTextNode(
                 name === FAV ? `Favorites (${favorites.length})` : name));
@@ -268,6 +274,9 @@
         if (!categoryToggleBtn) return;
         if (selectedCategories.length === 0) {
             categoryToggleBtn.textContent = 'Choose categories ▾';
+        } else if (allSelected()) {
+            const extra = selectedCategories.length - BUILT_IN.length;
+            categoryToggleBtn.textContent = extra ? `All categories + ${extra} ▾` : 'All categories ▾';
         } else if (selectedCategories.length === 1) {
             categoryToggleBtn.textContent = `${selectedCategories[0]} ▾`;
         } else {
@@ -282,6 +291,13 @@
      *
      * @param {string} name Category name
      */
+    function selectAll(on) {
+        const others = selectedCategories.filter(n => !BUILT_IN.includes(n));
+        selectedCategories = on ? BUILT_IN.concat(others) : others;
+        createCategoryButtons();
+        afterCategoryChange();
+    }
+
     function selectCategory(name) {
         // Toggle category selection: add if not present, remove if present
         const idx = selectedCategories.indexOf(name);
@@ -298,6 +314,15 @@
             // the change event in some browsers and cause duplicate toggles.
             item.classList.toggle('selected', selectedCategories.includes(cname));
         });
+        const allBox = document.getElementById('cat-All-categories');
+        if (allBox) {
+            allBox.checked = allSelected();
+            allBox.closest('.category-item').classList.toggle('selected', allBox.checked);
+        }
+        afterCategoryChange();
+    }
+
+    function afterCategoryChange() {
         updateCategoryLabel();
         store('sparkCategories', selectedCategories);
         // Rebuild the deck when categories change
@@ -1190,7 +1215,7 @@
         if (isPresenting()) return;
         if (questionArea.classList.contains('hidden')) {
             if (selectedCategories.length === 0) {
-                selectedCategories = ['Light & Fun'];
+                selectedCategories = BUILT_IN.slice();
                 createCategoryButtons();
                 updateCategoryLabel();
             }
@@ -1239,7 +1264,7 @@
     function startTour() {
         if (isRoundMode) casualBtn.click();
         if (selectedCategories.length === 0) {
-            selectedCategories = ['Light & Fun'];
+            selectedCategories = BUILT_IN.slice();
             createCategoryButtons();
             updateCategoryLabel();
             startCasualSession();
