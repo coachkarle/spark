@@ -1325,3 +1325,41 @@ body.present .present-exit {
 .star-btn.is-saved svg path { fill: currentColor; }
 .star-btn.pop svg { animation: star-pop 0.32s ease; }
 @keyframes star-pop { 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+
+/* ---------------------------------------------------------------
+   Thumbs up / down on the card (where the small "Spark" mark was)
+   --------------------------------------------------------------- */
+.card::after { content: none; }
+.card-rate {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.8rem;
+    z-index: 3;
+    display: flex;
+    gap: 0.15rem;
+}
+.rate-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.15s, color 0.15s, background-color 0.15s;
+}
+.rate-btn:hover { opacity: 1; background: rgba(var(--sh), 0.06); }
+.rate-btn svg path { fill: transparent; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.rate-down svg { transform: rotate(180deg); }
+.rate-btn.is-on { opacity: 1; }
+.rate-btn.is-on svg path { fill: currentColor; }
+.rate-btn[data-vote="up"].is-on { color: var(--save); }
+.rate-btn[data-vote="down"].is-on { color: var(--accent); }
+.card-under .card-rate { opacity: 0.6; }
+body.present .card-rate { top: 3.2cqi; right: 4cqi; }
+body.present .rate-btn { width: 7cqi; height: 7cqi; }
+body.present .rate-btn svg { width: 3.6cqi; height: 3.6cqi; }

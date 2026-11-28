@@ -177,6 +177,11 @@
         if (selectedCategories.length > 0) startCasualSession();
         updateFavoritesVisibility();
         if (isInstalled()) document.body.classList.add('installed');
+        feedbackQueue = recall('sparkFeedbackQueue', []);
+        if (!Array.isArray(feedbackQueue)) feedbackQueue = [];
+        setTimeout(sendFeedback, 3000);
+        window.addEventListener('online', sendFeedback);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendFeedback(); });
         if (location.hash.startsWith('#deck=')) {
             // Someone opened a shared deck: show that instead of the tour
             if (canRemember()) store('sparkVisited', true);
@@ -467,6 +472,10 @@
         tag.className = 'card-category';
         tag.textContent = categoryName;
         el.appendChild(tag);
+        // Thumbs up/down for the built-in questions (not ones people wrote)
+        if (categoryName !== MYQ) {
+            el.insertAdjacentHTML('beforeend', RATE_HTML);
+        }
         const text = document.createElement('span');
         text.className = 'card-text';
         text.textContent = question;
@@ -476,6 +485,91 @@
             el.insertAdjacentHTML('beforeend',
                 window.SparkScene.render(categoryName, baseColor, question, isDark()));
         }
+    }
+
+    const THUMB = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 10.5v9H4.2v-9H7Zm2.2 9h7.6a2 2 0 0 0 2-1.6l1.2-6a2 2 0 0 0-2-2.4h-4.3l.7-3.5a1.7 1.7 0 0 0-3.1-1.2L9.2 10.5v9Z"/></svg>';
+    const RATE_HTML = '<div class="card-rate">' +
+        '<button type="button" class="rate-btn" data-vote="up" aria-label="I like this question" aria-pressed="false">' + THUMB + '</button>' +
+        '<button type="button" class="rate-btn rate-down" data-vote="down" aria-label="Not a good question" aria-pressed="false">' + THUMB + '</button>' +
+        '</div>';
+
+    // ---------- Anonymous feedback ----------
+    /*
+     * Thumbs up/down and favorites are counted to improve the questions.
+     * Each event sends only: the date, the action, the category and the
+     * question text. No names, device details, location or IDs, and never
+     * questions people wrote themselves. Events wait on the device until
+     * they can be sent (e.g. no signal) and go out in small batches.
+     *
+     * FEEDBACK_URL is the Google Apps Script web app that writes rows into
+     * the Spark feedback sheet (see feedback/SETUP.md). Empty = off.
+     */
+    const FEEDBACK_URL = '';
+    let feedbackQueue = [];
+    let feedbackTimer = null;
+
+    function isBuiltInQuestion(category, question) {
+        const cat = categories[category];
+        return category !== MYQ && !!cat &&
+            (cat.questions.includes(question) || (cat.sensitive || []).includes(question));
+    }
+    function track(action, category, question) {
+        if (!FEEDBACK_URL || window.self !== window.top) return;   // off, or inside a preview
+        if (!isBuiltInQuestion(category, question)) return;      // never send people's own words
+        const d = new Date();
+        const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        feedbackQueue.push({ d: day, a: action, c: category, q: question });
+        if (feedbackQueue.length > 300) feedbackQueue = feedbackQueue.slice(-300);
+        store('sparkFeedbackQueue', feedbackQueue);
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(sendFeedback, 4000);
+    }
+    function sendFeedback() {
+        if (!FEEDBACK_URL || !feedbackQueue.length) return;
+        if (navigator.onLine === false) return;                  // try again next time
+        const batch = feedbackQueue.slice(0, 50);
+        const body = JSON.stringify(batch);
+        let sent = false;
+        try {
+            if (navigator.sendBeacon) sent = navigator.sendBeacon(FEEDBACK_URL, new Blob([body], { type: 'text/plain;charset=utf-8' }));
+        } catch (e) { sent = false; }
+        const done = () => {
+            feedbackQueue = feedbackQueue.slice(batch.length);
+            store('sparkFeedbackQueue', feedbackQueue);
+            if (feedbackQueue.length) feedbackTimer = setTimeout(sendFeedback, 1000);
+        };
+        if (sent) return done();
+        fetch(FEEDBACK_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body })
+            .then(done)
+            .catch(() => { /* stays queued */ });
+    }
+
+    // Thumbs: remembered on this device so the buttons show your choice
+    function updateRateButtons() {
+        const votes = recall('sparkVotes', {});
+        const mine = votes[currentQuestion];
+        questionCard.querySelectorAll('[data-vote]').forEach(b => {
+            const on = b.dataset.vote === mine;
+            b.classList.toggle('is-on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+    function vote(dir) {
+        if (!currentQuestion) return;
+        const votes = recall('sparkVotes', {});
+        const prev = votes[currentQuestion];
+        if (prev === dir) {
+            delete votes[currentQuestion];
+            track('un' + dir, currentCategoryName, currentQuestion);
+            toast('Vote removed');
+        } else {
+            if (prev) track('un' + prev, currentCategoryName, currentQuestion);
+            votes[currentQuestion] = dir;
+            track(dir, currentCategoryName, currentQuestion);
+            toast(dir === 'up' ? 'Thanks! Glad that one works' : 'Thanks. That helps improve the questions');
+        }
+        store('sparkVotes', votes);
+        updateRateButtons();
     }
 
     // ---------- The next card, drawn ahead of time ----------
@@ -507,6 +601,7 @@
         if (!animationClass) {
             renderCardInto(questionCard, currentCategoryName, currentQuestion);
             updateStar();
+            updateRateButtons();
             scheduleShareImage();
             scheduleNextCard();
         } else {
@@ -643,6 +738,7 @@
             favorites.push({ question: currentQuestion, category: currentCategoryName });
             persistFavorites();
             renderFavorites();
+            track('fav', currentCategoryName, currentQuestion);
             toast(`Saved to Favorites (${favorites.length})`);
             askToKeepData();
         } else {
@@ -695,6 +791,7 @@
             delBtn.title = 'Remove from favorites';
             delBtn.setAttribute('aria-label', 'Remove from favorites');
             delBtn.addEventListener('click', () => {
+                track('unfav', f.category, f.question);
                 favorites.splice(index, 1);
                 persistFavorites();
                 renderFavorites();
@@ -1376,6 +1473,7 @@
             if (!currentQuestion) return;
             if (isSaved(currentQuestion)) {
                 // Filled star: take it out of Favorites and stay on this card
+                track('unfav', currentCategoryName, currentQuestion);
                 favorites = favorites.filter(f => f.question !== currentQuestion);
                 persistFavorites();
                 renderFavorites();
@@ -1600,11 +1698,16 @@
             }
         }
         // Touch events
-        questionCard.addEventListener('touchstart', e => handleStart(e.touches[0].clientX));
+        const onRate = e => !!(e.target.closest && e.target.closest('.card-rate'));
+        questionCard.addEventListener('touchstart', e => { if (!onRate(e)) handleStart(e.touches[0].clientX); });
         questionCard.addEventListener('touchmove', e => handleMove(e.touches[0].clientX));
         questionCard.addEventListener('touchend', handleEnd);
         // Mouse events (for desktop)
-        questionCard.addEventListener('mousedown', e => handleStart(e.clientX));
+        questionCard.addEventListener('mousedown', e => { if (!onRate(e)) handleStart(e.clientX); });
+        questionCard.addEventListener('click', e => {
+            const b = e.target.closest && e.target.closest('[data-vote]');
+            if (b) vote(b.dataset.vote);
+        });
         questionCard.addEventListener('mousemove', e => {
             if (e.buttons === 1) handleMove(e.clientX);
         });
