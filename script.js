@@ -504,7 +504,7 @@
      * FEEDBACK_URL is the Google Apps Script web app that writes rows into
      * the Spark feedback sheet (see feedback/SETUP.md). Empty = off.
      */
-    const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbwkbMqkjzv1wfRVdwJ6n86DTH8Fa5HAIukkYPBUzEBPmwAXf9vCa3ikirIDsSCb4KWf/exec';
+    const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbwWG5Drk1Jp11C8uZHv2gYgGczCQ8jTvZ7cnJDU8XYaFv-BeZRA9zbX9wcWlBHKpVR4/exec';
     let feedbackQueue = [];
     let feedbackTimer = null;
 
