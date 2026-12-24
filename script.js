@@ -174,6 +174,16 @@
         const saved = recall('sparkCategories', null);
         selectedCategories = (Array.isArray(saved) ? saved : BUILT_IN.slice())
             .filter(n => (n === FAV ? favorites.length > 0 : !!categories[n]));
+        // Big Ideas was added later: anyone who had every category on gets it
+        // too (once, so turning it off afterwards sticks).
+        if (recall('sparkBigIdeasAdded', false) !== true) {
+            if (!selectedCategories.includes('Big Ideas') &&
+                BUILT_IN.every(n => n === 'Big Ideas' || selectedCategories.includes(n))) {
+                selectedCategories.push('Big Ideas');
+                store('sparkCategories', selectedCategories);
+            }
+            store('sparkBigIdeasAdded', true);
+        }
         createCategoryButtons();
         updateCategoryLabel();
         attachListeners();
@@ -1039,7 +1049,7 @@
     const SITE_URL = 'https://coachkarle.github.io/spark/';
     const CODES = {
         'Light & Fun': 'L', 'Nostalgia': 'N', 'Deep & Meaningful': 'D', 'Family Time': 'F',
-        'Connection': 'C', 'Road Trip': 'R', 'Holiday Dinner': 'H', 'Future': 'U',
+        'Connection': 'C', 'Road Trip': 'R', 'Holiday Dinner': 'H', 'Future': 'U', 'Big Ideas': 'B',
         'Silly & Random': 'S', 'My Questions': 'M'
     };
     const FROM_CODE = Object.fromEntries(Object.entries(CODES).map(([k, v]) => [v, k]));

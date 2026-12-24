@@ -118,6 +118,7 @@
         'Road Trip':         { img: 'road',    w: 36, bottom: -3, x: [22, 44], behind: 4, sit: 'front',  aspect: 1.03, sky: 'clouds' },
         'Holiday Dinner':    { img: 'pines',   w: 36, bottom: 25, x: [6, 58],  behind: 2, sit: 'ground', aspect: 0.92, sink: 0.10, sky: 'stars' },
         'Future':            { img: 'planet',  w: 34, bottom: 55, x: [6, 58],  behind: 0, sit: 'float',  aspect: 0.69, sky: 'stars' },
+        'Big Ideas':         { img: 'signpost', w: 25, bottom: 45, x: [10, 64], behind: 1, sit: 'ground', aspect: 1.25, sink: 0.08, sky: 'clouds' },
         'Silly & Random':    { img: 'balloon', w: 15, bottom: 52, x: [10, 74], behind: 1, sit: 'float',  aspect: 1.41, sky: 'clouds' },
         'My Questions':      { img: null,      w: 30, bottom: 0,  x: [20, 50], behind: 0, sit: 'none',   aspect: 1,    sky: 'clouds' }
     };

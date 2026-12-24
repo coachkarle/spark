@@ -1,6 +1,6 @@
 // Spark service worker: caches the app so it works offline.
 // Bump CACHE when you change any file so phones pick up the new version.
-const CACHE = 'spark-v17';
+const CACHE = 'spark-v18';
 const FILES = [
     './',
     './index.html',
@@ -18,6 +18,7 @@ const FILES = [
     './art/pines.webp',
     './art/planet.webp',
     './art/balloon.webp',
+    './art/signpost.webp',
     './art/bench.webp',
     './art/bench-glow.webp',
     './art/cloud-1.webp',
